@@ -27,9 +27,25 @@ Administrators add the cameras in *Operations → Licence plates → Cameras*:
 | **Name** | Shown in the readings and in the audit log (`plate:<name>`) |
 | **Door** | The door opened for authorised plates |
 | **Photo address** | A still image taken at every reading. AgentDVR: `http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080` (without `size` the image is 320×240). Empty = no photo |
-| **Pause after an opening** | Seconds during which the camera's readings are ignored after an opening, because the car is still in front of it (default 30). Refused plates are recorded once per pause (at least 10 s) |
+| **End of the passage** | Seconds without readings of a plate that end its passage (default 30, see below). Must be longer than the time between two readings of the camera. 0 = every reading is evaluated |
+| **Gate controller input** | How the controller's relay drives the gate: **Open** (an "open" input: a further pulse is harmless) or **Step-by-step** (open, stop, close…: a further pulse would stop or reverse the gate) |
+| **Gate cycle** | Step-by-step input only: seconds of the whole gate cycle (opening, pause, closing). After a pulse no other is sent for this time, not even for another plate (default 60) |
 | **Open the door** | Off = the readings are only recorded: useful to test a new camera without opening the gate |
 | **Enabled** | Off = the camera's calls are refused |
+
+### One vehicle, one command
+
+A vehicle stays in front of the camera for a while: it waits for the gate, then moves on, and the camera keeps reading its plate. UHPPOTE Desk treats all these readings as one **passage**:
+
+- The first reading of a plate is evaluated: the door opens (or the plate is refused) and the reading is recorded.
+- Every further reading of the same plate within the *End of the passage* seconds of the previous one sends **no command**: it is counted on the first reading (*Readings* shows "read N more times, until …"). A vehicle parked in front of the camera therefore never reopens the gate.
+- The passage ends when the camera has not read the plate for those seconds; the next reading is a new arrival.
+- **Other plates** are evaluated as usual during a passage: a second authorised vehicle opens, an unknown one following the first is recorded and notified.
+- With a **step-by-step** input, a pulse during the gate cycle would stop or reverse the gate. A second authorised vehicle read during the cycle is recorded as granted with "not opened: gate already moving"; if it is still in front of the camera after the cycle, its next reading opens.
+- A guest pass counts one opening per passage.
+- If the opening fails (controller error), the next reading tries again.
+
+With AgentDVR in *Motion detected* mode the plate is read while the vehicle moves; 20–30 s is a good passage time. In *Interval* mode, set the passage time to at least twice the interval.
 
 After saving, UHPPOTE Desk shows **two addresses** that contain the camera's secret key. Copy them into AgentDVR right away: the key is shown only once (only its hash is stored). *New key* replaces it; the old addresses stop working.
 
@@ -53,7 +69,7 @@ AgentDVR raises the "plate recognised" event only for the plates in its own list
 
 `{AI}` may contain several readings and object labels separated by commas: UHPPOTE Desk takes the readings with at least 5 letters or digits including a digit, and uses the first one that belongs to someone.
 
-Other systems can call the same endpoint: `GET` or `POST /api/plates/read` with `key` and `plate` in the query string or in a JSON body, or the key in an `X-Reader-Key` header. The reply is `{ "outcome": "granted", "opened": true, "plate": "AB123CD", "ignored": false }`.
+Other systems can call the same endpoint: `GET` or `POST /api/plates/read` with `key` and `plate` in the query string or in a JSON body, or the key in an `X-Reader-Key` header. The reply is `{ "outcome": "granted", "opened": true, "plate": "AB123CD", "ignored": false }`; `ignored` is true for a further reading of a plate in its passage (no command sent).
 
 ## Readings
 
@@ -61,7 +77,7 @@ Other systems can call the same endpoint: `GET` or `POST /api/plates/read` with 
 
 | Outcome | Meaning |
 |---|---|
-| Granted | The door was opened (or, with *Open the door* off, it would have been: "not opened") |
+| Granted | The door was opened (or, with *Open the door* off, it would have been: "not opened"; with a step-by-step input during the gate cycle: "gate already moving") |
 | Unknown plate | No person or guest has this plate |
 | Person not active | The person is disabled or outside their validity dates |
 | No permission on the door | The owner has no permission on the camera's door |
@@ -79,7 +95,7 @@ Photos are kept in `<DATA_DIR>/plates` for **30 days** by default; the readings 
 
 | Type | When |
 |---|---|
-| `plate.granted` | A plate was let in (or would have been, in "record only" mode: `opened` is false) |
+| `plate.granted` | A plate was let in (or would have been, in "record only" mode or with the step-by-step gate still moving: `opened` is false, `gateBusy` tells the second case) |
 | `plate.denied` | A plate was refused or the opening failed |
 
 **Telegram** and **email** notifications include the photo. The webhook `data` is:
@@ -93,6 +109,7 @@ Photos are kept in `<DATA_DIR>/plates` for **30 days** by default; the readings 
   "guestPassId": null,
   "outcome": "granted",
   "opened": true,
+  "gateBusy": false,
   "reader": "Gate camera",
   "timestamp": "2026-10-20 08:01:12",
   "photoPath": "/api/plates/reads/42/photo"

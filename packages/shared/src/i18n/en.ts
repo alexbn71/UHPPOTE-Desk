@@ -1415,8 +1415,19 @@ export const en = {
     snapshotUrl: 'Photo address',
     snapshotHint:
       'Still image taken at every reading. AgentDVR: http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080. Empty = no photo',
-    debounce: 'Pause after an opening (seconds)',
-    debounceHint: 'Readings of this camera are ignored meanwhile: the car is still in front of it',
+    passage: 'End of the passage after (seconds without readings)',
+    passageHint:
+      "While the camera keeps reading the same plate within this time, it is the same vehicle: no new command. Must be longer than the camera's interval between readings. 0 = every reading is evaluated",
+    gateInput: 'Gate controller input',
+    gateInputHint: "How the controller's relay drives the gate",
+    gateInputOpen: 'Open (a further pulse is harmless)',
+    gateInputStep: 'Step-by-step (a further pulse stops or reverses the gate)',
+    gateInputStepShort: 'Step-by-step',
+    gateCycle: 'Gate cycle (seconds)',
+    gateCycleHint:
+      'Opening, pause and closing: after a pulse, no other is sent for this time, not even for another plate',
+    gateBusy: 'not opened: gate already moving',
+    repeats: 'read {{count}} more times, until {{time}}',
     openDoor: 'Open the door',
     openDoorHint: 'Off = readings are only recorded, to test a new camera',
     enabled: 'Enabled',

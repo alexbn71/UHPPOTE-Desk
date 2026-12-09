@@ -76,7 +76,12 @@ function OutcomeBadge({ r }: { r: PlateReadDto }) {
       </Badge>
       {r.outcome === 'granted' && !r.opened && (
         <Text size="xs" c="dimmed">
-          {t('plates.notOpened')}
+          {r.gateBusy ? t('plates.gateBusy') : t('plates.notOpened')}
+        </Text>
+      )}
+      {r.repeats > 0 && (
+        <Text size="xs" c="dimmed">
+          {t('plates.repeats', { count: r.repeats, time: r.lastSeenAt ? fmtDateTime(r.lastSeenAt) : '' })}
         </Text>
       )}
     </Stack>
@@ -262,7 +267,9 @@ interface ReaderForm {
   name: string
   doorId: string | null
   snapshotUrl: string
-  debounceSeconds: number
+  passageSeconds: number
+  gateInput: 'open' | 'step'
+  gateCycleSeconds: number
   openDoor: boolean
   enabled: boolean
 }
@@ -284,7 +291,9 @@ function ReadersTab() {
         name: form.name,
         doorId: Number(form.doorId),
         snapshotUrl: form.snapshotUrl.trim(),
-        debounceSeconds: form.debounceSeconds,
+        passageSeconds: form.passageSeconds,
+        gateInput: form.gateInput,
+        gateCycleSeconds: form.gateCycleSeconds,
         openDoor: form.openDoor,
         enabled: form.enabled,
       }
@@ -312,7 +321,16 @@ function ReadersTab() {
         <Button
           leftSection={<IconPlus size={16} />}
           onClick={() =>
-            setForm({ name: '', doorId: null, snapshotUrl: '', debounceSeconds: 30, openDoor: true, enabled: true })
+            setForm({
+              name: '',
+              doorId: null,
+              snapshotUrl: '',
+              passageSeconds: 30,
+              gateInput: 'open',
+              gateCycleSeconds: 60,
+              openDoor: true,
+              enabled: true,
+            })
           }
         >
           {t('plates.newReader')}
@@ -339,6 +357,11 @@ function ReadersTab() {
                     </Text>
                     {!r.enabled && <Badge color="gray">{t('plates.disabled')}</Badge>}
                     {r.enabled && !r.openDoor && <Badge color="yellow">{t('plates.recordOnly')}</Badge>}
+                    {r.gateInput === 'step' && (
+                      <Badge color="blue" variant="light">
+                        {t('plates.gateInputStepShort')}
+                      </Badge>
+                    )}
                   </Group>
                 </Table.Td>
                 <Table.Td>{doorName(r.doorId)}</Table.Td>
@@ -415,14 +438,36 @@ function ReadersTab() {
               onChange={(e) => setForm({ ...form, snapshotUrl: e.currentTarget.value })}
             />
             <NumberInput
-              label={t('plates.debounce')}
-              description={t('plates.debounceHint')}
+              label={t('plates.passage')}
+              description={t('plates.passageHint')}
               min={0}
               max={600}
               allowDecimal={false}
-              value={form.debounceSeconds}
-              onChange={(v) => setForm({ ...form, debounceSeconds: typeof v === 'number' ? v : 0 })}
+              value={form.passageSeconds}
+              onChange={(v) => setForm({ ...form, passageSeconds: typeof v === 'number' ? v : 0 })}
             />
+            <Select
+              label={t('plates.gateInput')}
+              description={t('plates.gateInputHint')}
+              data={[
+                { value: 'open', label: t('plates.gateInputOpen') },
+                { value: 'step', label: t('plates.gateInputStep') },
+              ]}
+              value={form.gateInput}
+              onChange={(v) => setForm({ ...form, gateInput: v === 'step' ? 'step' : 'open' })}
+              allowDeselect={false}
+            />
+            {form.gateInput === 'step' && (
+              <NumberInput
+                label={t('plates.gateCycle')}
+                description={t('plates.gateCycleHint')}
+                min={5}
+                max={900}
+                allowDecimal={false}
+                value={form.gateCycleSeconds}
+                onChange={(v) => setForm({ ...form, gateCycleSeconds: typeof v === 'number' ? v : 60 })}
+              />
+            )}
             <Switch
               label={t('plates.openDoor')}
               description={t('plates.openDoorHint')}

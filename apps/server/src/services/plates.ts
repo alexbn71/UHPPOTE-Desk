@@ -67,6 +67,8 @@ interface ReaderRow {
   key_prefix: string
   snapshot_url: string
   debounce_seconds: number
+  gate_input: 'open' | 'step'
+  gate_cycle_seconds: number
   open_door: number
   enabled: number
   last_read_at: string | null
@@ -79,7 +81,9 @@ const mapReader = (r: ReaderRow): PlateReaderDto => ({
   doorId: r.door_id,
   keyPrefix: r.key_prefix,
   snapshotUrl: r.snapshot_url,
-  debounceSeconds: r.debounce_seconds,
+  passageSeconds: r.debounce_seconds,
+  gateInput: r.gate_input,
+  gateCycleSeconds: r.gate_cycle_seconds,
   openDoor: toBool(r.open_door),
   enabled: toBool(r.enabled),
   lastReadAt: r.last_read_at,
@@ -131,6 +135,9 @@ interface ReadRow {
   outcome: PlateOutcome
   opened: number
   photo: string | null
+  repeats: number
+  last_seen_at: string | null
+  gate_busy: number
 }
 
 const mapRead = (r: ReadRow): PlateReadDto => ({
@@ -149,6 +156,9 @@ const mapRead = (r: ReadRow): PlateReadDto => ({
   outcome: r.outcome,
   opened: toBool(r.opened),
   hasPhoto: r.photo !== null,
+  repeats: r.repeats,
+  lastSeenAt: r.last_seen_at,
+  gateBusy: toBool(r.gate_busy),
 })
 
 /** The decision on one plate owner. */
@@ -165,9 +175,32 @@ export interface PlateReadResult {
   outcome: PlateOutcome
   opened: boolean
   plate: string | null
-  /** The reading was ignored: the camera already opened the door a few seconds ago, or the same plate was refused. */
+  /** The reading was ignored: the plate is in a passage already decided (the vehicle is still in front of the camera). */
   ignored: boolean
 }
+
+/**
+ * A vehicle in front of a camera: from the first reading of its plate until the camera has not read it for the
+ * reader's passage seconds. Its further readings send no command; they are counted on the first reading.
+ */
+interface Passage {
+  /** The reading that decided the passage; null while it is being recorded. */
+  readId: number | null
+  outcome: PlateOutcome
+  plate: string
+  /** Date.now() of the last reading of the plate. */
+  lastSeen: number
+  lastSeenAt: string
+  /** Repeats received while the reading was being recorded. */
+  pendingRepeats: number
+  /** Granted while the step-by-step gate was busy: the next reading after the gate cycle is evaluated again. */
+  waiting: boolean
+}
+
+/** Refused plates are recorded at most once in this time, even with passages off. */
+const MIN_REFUSED_PASSAGE_MS = 10_000
+/** Passages not seen for this long are forgotten (longer than any passage setting). */
+const PASSAGE_FORGET_MS = 15 * 60_000
 
 /**
  * Licence plates: people and guest passes own plates; plate readers (cameras with plate recognition, e.g. AgentDVR)
@@ -176,10 +209,12 @@ export interface PlateReadResult {
  * recorded with a photo from the camera and published as `plate.granted` / `plate.denied`.
  */
 export class PlateService {
-  /** When each reader last opened its door (debounce). */
-  private readonly lastOpen = new Map<number, number>()
-  /** When a plate was last refused at a reader, by `${readerId}:${matchKey}` (no flood of identical refusals). */
-  private readonly lastRefused = new Map<string, number>()
+  /** Vehicles in front of the cameras, by `${readerId}:${matchKey}`. */
+  private readonly passages = new Map<string, Passage>()
+  /** When each door last received a pulse from a plate reader (step-by-step gates). */
+  private readonly lastPulse = new Map<number, number>()
+  /** The clock, replaceable in tests. */
+  now: () => number = Date.now
   private readonly failures = new Map<string, { count: number; since: number }>()
   private cleanupTimer: NodeJS.Timeout | null = null
 
@@ -263,15 +298,18 @@ export class PlateService {
   createReader(input: PlateReaderInput): { reader: PlateReaderDto; key: string } {
     const k = this.newKey()
     const id = this.db.run(
-      `INSERT INTO plate_readers (name, door_id, key_hash, key_prefix, snapshot_url, debounce_seconds, open_door, enabled)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO plate_readers (name, door_id, key_hash, key_prefix, snapshot_url, debounce_seconds, gate_input,
+         gate_cycle_seconds, open_door, enabled)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         input.name,
         input.doorId,
         k.hash,
         k.prefix,
         input.snapshotUrl,
-        input.debounceSeconds,
+        input.passageSeconds,
+        input.gateInput,
+        input.gateCycleSeconds,
         fromBool(input.openDoor),
         fromBool(input.enabled),
       ],
@@ -281,13 +319,16 @@ export class PlateService {
 
   updateReader(id: number, input: PlateReaderInput): void {
     this.db.run(
-      `UPDATE plate_readers SET name = ?, door_id = ?, snapshot_url = ?, debounce_seconds = ?, open_door = ?, enabled = ?
+      `UPDATE plate_readers SET name = ?, door_id = ?, snapshot_url = ?, debounce_seconds = ?, gate_input = ?,
+         gate_cycle_seconds = ?, open_door = ?, enabled = ?
        WHERE id = ?`,
       [
         input.name,
         input.doorId,
         input.snapshotUrl,
-        input.debounceSeconds,
+        input.passageSeconds,
+        input.gateInput,
+        input.gateCycleSeconds,
         fromBool(input.openDoor),
         fromBool(input.enabled),
         id,
@@ -303,7 +344,7 @@ export class PlateService {
   }
 
   deleteReader(id: number): boolean {
-    this.lastOpen.delete(id)
+    for (const k of this.passages.keys()) if (k.startsWith(`${id}:`)) this.passages.delete(k)
     return this.db.run('DELETE FROM plate_readers WHERE id = ?', [id]).changes > 0
   }
 
@@ -406,25 +447,65 @@ export class PlateService {
     return decision(pass.status === 'active' ? 'granted' : pass.status)
   }
 
+  /** How long a passage of this outcome lasts after the last reading of its plate. */
+  private passageMs(reader: ReaderRow, outcome: PlateOutcome): number {
+    const ms = reader.debounce_seconds * 1000
+    return outcome === 'granted' ? ms : Math.max(ms, MIN_REFUSED_PASSAGE_MS)
+  }
+
+  /** Is the door's step-by-step gate still in the cycle of a previous pulse? */
+  private gateBusy(reader: ReaderRow, doorId: number, t: number): boolean {
+    if (reader.gate_input !== 'step') return false
+    const last = this.lastPulse.get(doorId)
+    return last !== undefined && t - last < reader.gate_cycle_seconds * 1000
+  }
+
+  /** One more reading of a plate in its passage: counted on the reading that decided it. */
+  private repeat(p: Passage, t: number, at: string): void {
+    p.lastSeen = t
+    p.lastSeenAt = at
+    if (p.readId === null) p.pendingRepeats++
+    else this.db.run('UPDATE plate_reads SET repeats = repeats + 1, last_seen_at = ? WHERE id = ?', [at, p.readId])
+  }
+
   /**
    * A reading from a camera: finds the owners of the plates read, opens the door when one may pass, records the
-   * reading with a photo and publishes it. Readings right after an opening, and repeated refusals of the same
-   * plate, are ignored (the car is still in front of the camera).
+   * reading with a photo and publishes it. A plate already decided and still in front of the camera (its passage)
+   * sends no new command: the reading is counted on the first one. With a step-by-step gate input, no pulse is
+   * sent while the gate is in the cycle of a previous one.
    */
   async read(key: string | undefined, raw: string, ip: string): Promise<PlateReadResult> {
     const reader = this.readerByKey(key, ip)
     const now = localDateTime()
+    const t = this.now()
     this.db.run('UPDATE plate_readers SET last_read_at = ? WHERE id = ?', [now, reader.id])
     const readings = plateReadings(raw)
     if (readings.length === 0) return { outcome: 'unknown', opened: false, plate: null, ignored: true }
-    const debounceMs = reader.debounce_seconds * 1000
-    if (Date.now() - (this.lastOpen.get(reader.id) ?? 0) < debounceMs)
-      return { outcome: 'granted', opened: false, plate: readings[0]!, ignored: true }
-
+    for (const [k, p] of this.passages) if (t - p.lastSeen > PASSAGE_FORGET_MS) this.passages.delete(k)
     const door = this.deps.controllers.door(reader.door_id)
+
+    // the plates already in a passage are repeats; the others are evaluated
+    const fresh: string[] = []
+    const repeated: Passage[] = []
+    for (const plate of readings) {
+      const pk = `${reader.id}:${plateMatchKey(plate)}`
+      const p = this.passages.get(pk)
+      if (!p || t - p.lastSeen >= this.passageMs(reader, p.outcome)) fresh.push(plate)
+      else if (p.waiting && door && !this.gateBusy(reader, door.id, t)) {
+        // granted while the gate was busy, the vehicle is still waiting and the gate cycle is over: try again
+        this.passages.delete(pk)
+        fresh.push(plate)
+      } else if (!repeated.includes(p)) repeated.push(p)
+    }
+    for (const p of repeated) this.repeat(p, t, now)
+    if (fresh.length === 0) {
+      const p = repeated[0]!
+      return { outcome: p.outcome, opened: false, plate: p.plate, ignored: true }
+    }
+
     // every owner of every plate read: a person first, then guests, the first that may pass wins
     const decisions: Decision[] = []
-    for (const plate of readings) {
+    for (const plate of fresh) {
       const owners = this.db.all<{ id: number; plate: string; person_id: number | null; guest_pass_id: number | null }>(
         'SELECT id, plate, person_id, guest_pass_id FROM plates WHERE match_key = ? ORDER BY person_id IS NULL, id DESC',
         [plateMatchKey(plate)],
@@ -436,26 +517,35 @@ export class PlateService {
     }
     const best = decisions.find((d) => d.outcome === 'granted') ?? decisions[0]
     const outcome: PlateOutcome = best?.outcome ?? 'unknown'
-    const plate = best?.plate ?? readings[0]!
+    const plate = best?.plate ?? fresh[0]!
 
-    if (outcome !== 'granted') {
-      const k = `${reader.id}:${plateMatchKey(plate)}`
-      if (Date.now() - (this.lastRefused.get(k) ?? 0) < Math.max(debounceMs, 10_000))
-        return { outcome, opened: false, plate, ignored: true }
-      this.lastRefused.set(k, Date.now())
+    let open = outcome === 'granted' && toBool(reader.open_door) && !!door
+    const busy = open && this.gateBusy(reader, door!.id, t)
+    if (busy) open = false
+    const previousPulse = door ? this.lastPulse.get(door.id) : undefined
+    if (open) this.lastPulse.set(door!.id, t)
+    // the passage starts now, before the opening and the photo: readings arriving meanwhile are repeats
+    const passageKey = `${reader.id}:${plateMatchKey(plate)}`
+    const passage: Passage = {
+      readId: null,
+      outcome,
+      plate,
+      lastSeen: t,
+      lastSeenAt: now,
+      pendingRepeats: 0,
+      waiting: busy,
     }
+    if (this.passageMs(reader, outcome) > 0) this.passages.set(passageKey, passage)
 
-    const open = outcome === 'granted' && toBool(reader.open_door) && !!door
-    if (open) this.lastOpen.set(reader.id, Date.now())
     const [opening, photo] = await Promise.all([
       open
         ? this.deps.gateway
             .run(
               { id: null, username: `plate:${reader.name}` },
-              door.controllerId,
+              door!.controllerId,
               'plate-open-door',
-              { door: door.door, name: door.name, plate, owner: best?.ownerName },
-              (client, t) => client.openDoor(t, door.door),
+              { door: door!.door, name: door!.name, plate, owner: best?.ownerName },
+              (client, tx) => client.openDoor(tx, door!.door),
             )
             .then(() => null)
             .catch((err: Error) => err)
@@ -463,13 +553,19 @@ export class PlateService {
       this.snapshot(reader.snapshot_url),
     ])
     const failed = opening !== null
-    if (failed) this.lastOpen.delete(reader.id) // the next reading may try again
+    if (failed) {
+      // the next reading may try again
+      if (this.passages.get(passageKey) === passage) this.passages.delete(passageKey)
+      if (previousPulse === undefined) this.lastPulse.delete(door!.id)
+      else this.lastPulse.set(door!.id, previousPulse)
+    }
     const finalOutcome: PlateOutcome = failed ? 'error' : outcome
     const opened = open && !failed
 
     const id = this.db.run(
       `INSERT INTO plate_reads (at, reader_id, reader_name, door_id, door_name, raw, plate, plate_id, person_id,
-         guest_pass_id, owner_name, outcome, opened) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         guest_pass_id, owner_name, outcome, opened, repeats, last_seen_at, gate_busy)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         now,
         reader.id,
@@ -484,8 +580,13 @@ export class PlateService {
         best?.ownerName ?? null,
         finalOutcome,
         fromBool(opened),
+        passage.pendingRepeats,
+        passage.pendingRepeats > 0 ? passage.lastSeenAt : null,
+        fromBool(busy),
       ],
     ).lastInsertRowid
+    passage.readId = id
+    passage.pendingRepeats = 0
     if (photo) this.savePhoto(id, now, photo)
     // a guest's opening counts towards the maximum openings of the pass and shows in its history
     if (opened && best?.guestPassId) {
@@ -512,6 +613,7 @@ export class PlateService {
           guestPassId: best?.guestPassId ?? null,
           outcome: finalOutcome,
           opened,
+          gateBusy: busy,
           reader: reader.name,
           timestamp: now,
           photoPath: photo ? `/api/plates/reads/${id}/photo` : null,

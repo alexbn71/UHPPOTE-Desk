@@ -859,8 +859,20 @@ export const plateReaderInputSchema = z.object({
   doorId: z.number().int().positive(),
   /** Still image of the camera taken at every reading (e.g. AgentDVR grab.jpg); empty = no photo. */
   snapshotUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default(''),
-  /** After an opening, readings of this camera are ignored for these seconds (the car is still there). */
-  debounceSeconds: z.number().int().min(0).max(600).default(30),
+  /**
+   * A plate read again within these seconds of its previous reading is the same passage: no new command, the
+   * first reading counts it. The passage ends when the camera has not read the plate for these seconds.
+   * Must be longer than the reader's interval between readings. 0 = every reading is evaluated.
+   */
+  passageSeconds: z.number().int().min(0).max(600).default(30),
+  /**
+   * How the controller's relay drives the gate. `open`: an "open" input, a further pulse is harmless.
+   * `step`: a step-by-step input (open, stop, close…), a further pulse would stop or reverse the gate: after a
+   * pulse no other is sent for `gateCycleSeconds`.
+   */
+  gateInput: z.enum(['open', 'step']).default('open'),
+  /** Step-by-step input: seconds of the whole gate cycle (opening, pause, closing) after a pulse. */
+  gateCycleSeconds: z.number().int().min(5).max(900).default(60),
   /** Off = readings are only recorded, the door is never opened (to test a new camera). */
   openDoor: z.boolean().default(true),
   enabled: z.boolean().default(true),
@@ -900,6 +912,12 @@ export interface PlateReadDto {
   /** The door was opened (granted readings with the reader in "record only" mode are not). */
   opened: boolean
   hasPhoto: boolean
+  /** Further readings of the same plate in the same passage (no command was sent for them). */
+  repeats: number
+  /** Last reading of the plate in this passage, when there were repeats. */
+  lastSeenAt: string | null
+  /** Granted but no pulse sent: the step-by-step gate was still in the cycle of a previous opening. */
+  gateBusy: boolean
 }
 
 export const plateReadQuerySchema = z.object({

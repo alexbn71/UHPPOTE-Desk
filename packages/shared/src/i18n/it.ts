@@ -1420,8 +1420,19 @@ export const it: Messages = {
     snapshotUrl: 'Indirizzo della foto',
     snapshotHint:
       'Immagine scattata a ogni lettura. AgentDVR: http://<server>:8090/grab.jpg?oid=<id telecamera>&size=1920x1080. Vuoto = nessuna foto',
-    debounce: "Pausa dopo un'apertura (secondi)",
-    debounceHint: "Nel frattempo le letture di questa telecamera vengono ignorate: l'auto è ancora davanti",
+    passage: 'Fine del passaggio dopo (secondi senza letture)',
+    passageHint:
+      "Finché la telecamera continua a leggere la stessa targa entro questo tempo, è lo stesso veicolo: nessun nuovo comando. Deve essere più lungo dell'intervallo tra due letture della telecamera. 0 = ogni lettura è valutata",
+    gateInput: 'Ingresso della centralina del cancello',
+    gateInputHint: 'Come il relè del controller comanda il cancello',
+    gateInputOpen: 'Apre (un impulso in più non fa danni)',
+    gateInputStep: 'Passo-passo (un impulso in più ferma o inverte il cancello)',
+    gateInputStepShort: 'Passo-passo',
+    gateCycle: 'Ciclo del cancello (secondi)',
+    gateCycleHint:
+      "Apertura, pausa e chiusura: dopo un impulso, per questo tempo non ne viene mandato un altro, nemmeno per un'altra targa",
+    gateBusy: 'non aperto: cancello già in movimento',
+    repeats: 'letta altre {{count}} volte, fino alle {{time}}',
     openDoor: 'Apri la porta',
     openDoorHint: 'Spento = le letture vengono solo registrate, per provare una nuova telecamera',
     enabled: 'Attiva',

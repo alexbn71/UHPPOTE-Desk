@@ -1437,8 +1437,19 @@ export const fr: Messages = {
     snapshotUrl: 'Adresse de la photo',
     snapshotHint:
       'Image prise à chaque lecture. AgentDVR : http://<serveur>:8090/grab.jpg?oid=<id caméra>&size=1920x1080. Vide = pas de photo',
-    debounce: 'Pause après une ouverture (secondes)',
-    debounceHint: 'Pendant ce temps les lectures de cette caméra sont ignorées : la voiture est encore devant',
+    passage: 'Fin du passage après (secondes sans lecture)',
+    passageHint:
+      "Tant que la caméra relit la même plaque dans ce délai, c'est le même véhicule : aucune nouvelle commande. Doit être plus long que l'intervalle entre deux lectures de la caméra. 0 = chaque lecture est évaluée",
+    gateInput: 'Entrée de la centrale du portail',
+    gateInputHint: 'Comment le relais du contrôleur commande le portail',
+    gateInputOpen: 'Ouverture (une impulsion de plus est sans effet)',
+    gateInputStep: 'Pas à pas (une impulsion de plus arrête ou inverse le portail)',
+    gateInputStepShort: 'Pas à pas',
+    gateCycle: 'Cycle du portail (secondes)',
+    gateCycleHint:
+      "Ouverture, pause et fermeture : après une impulsion, aucune autre n'est envoyée pendant ce temps, même pour une autre plaque",
+    gateBusy: 'non ouvert : portail déjà en mouvement',
+    repeats: "lue encore {{count}} fois, jusqu'à {{time}}",
     openDoor: 'Ouvrir la porte',
     openDoorHint: 'Désactivé = les lectures sont seulement enregistrées, pour tester une nouvelle caméra',
     enabled: 'Active',

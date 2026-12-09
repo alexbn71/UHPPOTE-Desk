@@ -1,6 +1,6 @@
 /**
  * Licence plates: reader keys, readings from AgentDVR-like calls, permissions and time profiles of people,
- * guest plates, debounce, "record only" readers, photos from the camera, events and persons inside.
+ * guest plates, passages of a vehicle, step-by-step gates, "record only" readers, photos from the camera, events and persons inside.
  */
 import fs from 'node:fs'
 import http from 'node:http'
@@ -92,7 +92,7 @@ const opens = () => fake.requestCount.get(OPEN_DOOR) ?? 0
 const lastRead = () => ctx.plates.reads({ limit: 1, offset: 0 }).rows[0]!
 
 async function createReader(body: Record<string, unknown> = {}): Promise<PlateReaderKeyDto> {
-  const r = await api('POST', '/plate-readers', { name: 'Gate camera', doorId: doorId(1), debounceSeconds: 0, ...body })
+  const r = await api('POST', '/plate-readers', { name: 'Gate camera', doorId: doorId(1), passageSeconds: 0, ...body })
   expect(r.statusCode, r.body).toBe(200)
   return r.json()
 }
@@ -149,9 +149,15 @@ beforeAll(async () => {
   ctx.integrationEvents.on('event', (e) => published.push(e))
 })
 
+let clock = 0
 beforeEach(() => {
   published.length = 0
+  ctx.plates.now = Date.now
 })
+/** Moves the plate service's clock to `s` seconds after the start of the test. */
+const at = (s: number) => {
+  ctx.plates.now = () => clock + s * 1000
+}
 
 afterAll(async () => {
   await app.close()
@@ -211,13 +217,96 @@ describe('readings', () => {
     expect(presence.inside.find((p) => p.personId === personId)).toMatchObject({ plate: 'AB123CD', card: 0 })
   })
 
-  it('ignores readings right after an opening (debounce)', async () => {
-    const { key } = await createReader({ debounceSeconds: 30 })
+  it('sends one command per passage: repeats are counted until the plate is not read for the passage time', async () => {
+    const { key } = await createReader({ passageSeconds: 30 })
     await person('DB456EF')
+    clock = Date.now()
     const before = opens()
-    expect((await read(key, 'DB456EF')).json()).toMatchObject({ opened: true })
-    expect((await read(key, 'DB456EF')).json()).toMatchObject({ ignored: true, opened: false })
+    at(0)
+    expect((await read(key, 'DB456EF')).json()).toMatchObject({ opened: true, ignored: false })
+    const first = lastRead()
+    // the vehicle waits for the gate and moves on: every reading within 30 s of the previous one is the same passage
+    at(20)
+    expect((await read(key, 'DB456EF')).json()).toMatchObject({ outcome: 'granted', ignored: true, opened: false })
+    at(45)
+    expect((await read(key, 'D8456EF')).json()).toMatchObject({ ignored: true })
     expect(opens()).toBe(before + 1)
+    expect(lastRead()).toMatchObject({ id: first.id, repeats: 2 })
+    expect(lastRead().lastSeenAt).not.toBeNull()
+    // not read for more than 30 s: a new arrival
+    at(80)
+    expect((await read(key, 'DB456EF')).json()).toMatchObject({ opened: true, ignored: false })
+    expect(opens()).toBe(before + 2)
+  })
+
+  it('evaluates other plates during a passage: another authorised car opens, an unknown one is recorded', async () => {
+    const { key } = await createReader({ passageSeconds: 30 })
+    await person('PA111AA')
+    await person('PA222BB')
+    clock = Date.now()
+    const before = opens()
+    at(0)
+    expect((await read(key, 'PA111AA')).json()).toMatchObject({ opened: true })
+    at(5)
+    expect((await read(key, 'PA222BB')).json()).toMatchObject({ opened: true, ignored: false })
+    at(8)
+    expect((await read(key, 'XX999YY')).json()).toMatchObject({ outcome: 'unknown', ignored: false })
+    expect(lastRead()).toMatchObject({ plate: 'XX999YY', outcome: 'unknown' })
+    // both cars still in front, read together: repeats only
+    at(10)
+    expect((await read(key, 'PA111AA,PA222BB')).json()).toMatchObject({ ignored: true })
+    expect(opens()).toBe(before + 2)
+  })
+
+  it('sends one command for readings arriving together', async () => {
+    const { key } = await createReader({ passageSeconds: 30 })
+    await person('CC333CC')
+    const before = opens()
+    const replies = await Promise.all([read(key, 'CC333CC'), read(key, 'CC333CC'), read(key, 'CC333CC')])
+    expect(replies.filter((r) => r.json().opened)).toHaveLength(1)
+    expect(opens()).toBe(before + 1)
+    expect(lastRead()).toMatchObject({ plate: 'CC333CC', repeats: 2 })
+  })
+
+  it('step-by-step gate: no pulse during the gate cycle, the waiting car opens after it', async () => {
+    const { key, reader } = await createReader({ passageSeconds: 30, gateInput: 'step', gateCycleSeconds: 60 })
+    expect(reader).toMatchObject({ gateInput: 'step', gateCycleSeconds: 60, passageSeconds: 30 })
+    await person('ST111AA')
+    await person('ST222BB')
+    // an hour later: the pulses of the previous tests on the same door are over
+    clock = Date.now() + 3600_000
+    const before = opens()
+    at(0)
+    expect((await read(key, 'ST111AA')).json()).toMatchObject({ opened: true })
+    // a second authorised car right behind: the gate is moving, a pulse would stop it
+    at(10)
+    expect((await read(key, 'ST222BB')).json()).toMatchObject({ outcome: 'granted', opened: false, ignored: false })
+    const busy = lastRead()
+    expect(busy).toMatchObject({ plate: 'ST222BB', gateBusy: true, opened: false })
+    expect(published.at(-1)!.data).toMatchObject({ outcome: 'granted', opened: false, gateBusy: true })
+    at(30)
+    expect((await read(key, 'ST222BB')).json()).toMatchObject({ ignored: true })
+    expect(opens()).toBe(before + 1)
+    // the cycle is over and the second car is still waiting in front: it opens now
+    at(65)
+    expect((await read(key, 'ST222BB')).json()).toMatchObject({ opened: true, ignored: false })
+    expect(opens()).toBe(before + 2)
+    // the first car, read again after its passage ended, during the new cycle: no pulse
+    at(100)
+    expect((await read(key, 'ST111AA')).json()).toMatchObject({ opened: false })
+    expect(lastRead()).toMatchObject({ gateBusy: true })
+    expect(opens()).toBe(before + 2)
+  })
+
+  it('"open" gate input: a second car opens again during the cycle', async () => {
+    const { key, reader } = await createReader({ passageSeconds: 30 })
+    expect(reader.gateInput).toBe('open')
+    await person('OP111AA')
+    await person('OP222BB')
+    const before = opens()
+    await read(key, 'OP111AA')
+    expect((await read(key, 'OP222BB')).json()).toMatchObject({ opened: true })
+    expect(opens()).toBe(before + 2)
   })
 
   it('refuses unknown plates, people without permission or inactive, once per plate', async () => {

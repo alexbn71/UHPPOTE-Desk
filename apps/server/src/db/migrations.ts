@@ -495,4 +495,16 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX operator_recovery_codes_operator ON operator_recovery_codes(operator_id);
     `,
   },
+  {
+    id: 12,
+    name: 'plate passages and the gate input of plate readers',
+    sql: /* sql */ `
+      -- debounce_seconds now means: seconds without readings of a plate that end its passage
+      ALTER TABLE plate_readers ADD COLUMN gate_input TEXT NOT NULL DEFAULT 'open';
+      ALTER TABLE plate_readers ADD COLUMN gate_cycle_seconds INTEGER NOT NULL DEFAULT 60;
+      ALTER TABLE plate_reads ADD COLUMN repeats INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE plate_reads ADD COLUMN last_seen_at TEXT;
+      ALTER TABLE plate_reads ADD COLUMN gate_busy INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ]

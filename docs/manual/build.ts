@@ -544,7 +544,7 @@ const camera = await call<{ key: string }>('POST', '/plate-readers', {
   name: 'Gate camera',
   doorId: door(1),
   snapshotUrl: '',
-  debounceSeconds: 0,
+  passageSeconds: 0,
   openDoor: true,
 })
 await call('POST', '/plates', { plate: 'FG456HJ', personId: rossi.id, note: 'Company car' })

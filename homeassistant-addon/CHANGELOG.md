@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.2.7
+
+- Licence plates: one command per vehicle (passage of the plate instead of a fixed pause); gate controller input
+  *Open* or *Step-by-step* with the gate cycle, so that a second pulse does not stop the gate.
+
 ## 1.2.6
 
 - *Search network*: "Already configured" opens the controller found on the network, with a tooltip.

@@ -5,6 +5,28 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.2.7] - 2026-12-09
+
+### Changed
+- **Licence plates: one command per vehicle.** The fixed *Pause after an opening* is replaced by the vehicle's
+  **passage**: while the camera keeps reading the same plate (within *End of the passage* seconds of the previous
+  reading) no new command is sent and the readings are counted on the first one (*Readings* shows "read N more
+  times, until …"). Before, a car still in front of the camera after the 30 s pause opened the gate again, and the
+  readings during the pause were not recorded. A vehicle parked in front of the camera no longer reopens the gate.
+- During a passage the **other plates** are evaluated as usual: a second authorised car opens, an unknown car
+  following the first is recorded and notified (before, every reading of the camera was ignored during the pause).
+- A guest pass counts one opening per passage.
+
+### Added
+- **Gate controller input** of a plate camera: *Open* (a further pulse is harmless) or *Step-by-step* (a further
+  pulse stops or reverses the gate). With step-by-step, no pulse is sent during the *gate cycle* (opening, pause,
+  closing) after an opening; a second authorised car read meanwhile is recorded as "gate already moving" and opens
+  at its next reading after the cycle. The `plate.granted` event has a new `gateBusy` field.
+
+### Fixed
+- A reading ignored right after an opening answered `"outcome": "granted"` even for an unknown plate; a further
+  reading now answers with the outcome of its passage.
+
 ## [1.2.6] - 2026-11-08
 
 ### Changed

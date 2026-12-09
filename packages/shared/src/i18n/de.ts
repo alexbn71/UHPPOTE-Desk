@@ -1440,8 +1440,19 @@ export const de: Messages = {
     snapshotUrl: 'Adresse des Fotos',
     snapshotHint:
       'Standbild bei jeder Lesung. AgentDVR: http://<Server>:8090/grab.jpg?oid=<Kamera-ID>&size=1920x1080. Leer = kein Foto',
-    debounce: 'Pause nach einer Öffnung (Sekunden)',
-    debounceHint: 'Währenddessen werden Lesungen dieser Kamera ignoriert: das Auto steht noch davor',
+    passage: 'Ende der Durchfahrt nach (Sekunden ohne Lesung)',
+    passageHint:
+      'Solange die Kamera dasselbe Kennzeichen innerhalb dieser Zeit erneut liest, ist es dasselbe Fahrzeug: kein neuer Befehl. Muss länger sein als der Abstand zwischen zwei Lesungen der Kamera. 0 = jede Lesung wird ausgewertet',
+    gateInput: 'Eingang der Torsteuerung',
+    gateInputHint: 'Wie das Relais des Controllers das Tor ansteuert',
+    gateInputOpen: 'Öffnen (ein weiterer Impuls schadet nicht)',
+    gateInputStep: 'Schrittbetrieb (ein weiterer Impuls stoppt oder kehrt das Tor um)',
+    gateInputStepShort: 'Schrittbetrieb',
+    gateCycle: 'Torzyklus (Sekunden)',
+    gateCycleHint:
+      'Öffnen, Pause und Schließen: nach einem Impuls wird so lange kein weiterer gesendet, auch nicht für ein anderes Kennzeichen',
+    gateBusy: 'nicht geöffnet: Tor bereits in Bewegung',
+    repeats: 'noch {{count}}-mal gelesen, bis {{time}}',
     openDoor: 'Tür öffnen',
     openDoorHint: 'Aus = Lesungen werden nur aufgezeichnet, um eine neue Kamera zu testen',
     enabled: 'Aktiv',

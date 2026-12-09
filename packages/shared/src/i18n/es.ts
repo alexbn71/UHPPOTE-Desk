@@ -1428,8 +1428,19 @@ export const es: Messages = {
     snapshotUrl: 'Dirección de la foto',
     snapshotHint:
       'Imagen tomada en cada lectura. AgentDVR: http://<servidor>:8090/grab.jpg?oid=<id cámara>&size=1920x1080. Vacío = sin foto',
-    debounce: 'Pausa tras una apertura (segundos)',
-    debounceHint: 'Mientras tanto se ignoran las lecturas de esta cámara: el coche sigue delante',
+    passage: 'Fin del paso tras (segundos sin lecturas)',
+    passageHint:
+      'Mientras la cámara siga leyendo la misma matrícula dentro de este tiempo, es el mismo vehículo: ninguna orden nueva. Debe ser más largo que el intervalo entre dos lecturas de la cámara. 0 = se evalúa cada lectura',
+    gateInput: 'Entrada de la central de la cancela',
+    gateInputHint: 'Cómo el relé del controlador acciona la cancela',
+    gateInputOpen: 'Abrir (un impulso más no hace daño)',
+    gateInputStep: 'Paso a paso (un impulso más detiene o invierte la cancela)',
+    gateInputStepShort: 'Paso a paso',
+    gateCycle: 'Ciclo de la cancela (segundos)',
+    gateCycleHint:
+      'Apertura, pausa y cierre: tras un impulso no se envía otro durante este tiempo, ni siquiera para otra matrícula',
+    gateBusy: 'no abierta: cancela ya en movimiento',
+    repeats: 'leída {{count}} veces más, hasta las {{time}}',
     openDoor: 'Abrir la puerta',
     openDoorHint: 'Apagado = las lecturas solo se registran, para probar una cámara nueva',
     enabled: 'Activa',
