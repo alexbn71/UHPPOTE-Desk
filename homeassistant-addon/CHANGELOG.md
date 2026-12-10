@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.2.8
+
+- Scheduled tasks on several doors (with *All doors*): one task to create, edit and delete instead of one per
+  door; the API has a `doors` list, `door` still works.
+
 ## 1.2.7
 
 - Licence plates: one command per vehicle (passage of the plate instead of a fixed pause); gate controller input

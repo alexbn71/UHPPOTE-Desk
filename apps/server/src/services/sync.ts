@@ -313,7 +313,11 @@ export class SyncService {
   }
 
   async pushTasks(actor: Actor, controllerId: number): Promise<number> {
-    const tasks = this.schedule.tasks(controllerId).filter((t) => t.enabled)
+    // One controller entry per door: the controller has no task for several doors.
+    const tasks = this.schedule
+      .tasks(controllerId)
+      .filter((t) => t.enabled)
+      .flatMap((t) => t.doors.map((door) => ({ ...t, door })))
     return this.gateway.run(actor, controllerId, 'push-tasks', { count: tasks.length }, async (client, t) => {
       await client.clearTaskList(t)
       for (const task of tasks) {

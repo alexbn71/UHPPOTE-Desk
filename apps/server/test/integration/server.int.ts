@@ -427,6 +427,44 @@ describe('synchronisation', () => {
     expect(fake.recordSpecialEvents).toBe(true)
   })
 
+  it('task on several doors: one row, one controller entry per door, edited once', async () => {
+    const body = {
+      controllerId,
+      doors: [4, 2, 1, 3],
+      task: 0,
+      validFrom: '2026-01-01',
+      validTo: '2026-12-31',
+      weekdays: [true, true, true, true, true, false, false],
+      startTime: '07:30',
+    }
+    const r = await api('POST', '/tasks', body)
+    expect(r.statusCode, r.body).toBe(200)
+    expect(r.json().pushError).toBeNull()
+    const id = r.json().id as number
+    const row = (await api('GET', '/tasks')).json().find((t: { id: number }) => t.id === id)
+    expect(row.doors).toEqual([1, 2, 3, 4])
+    expect(row.door).toBe(1)
+    const at0730 = () =>
+      fake.tasksActive
+        .filter((t) => t.start.startsWith('07:30'))
+        .map((t) => t.door)
+        .sort()
+    expect(at0730()).toEqual([1, 2, 3, 4])
+
+    const u = await api('PUT', `/tasks/${id}`, { ...body, doors: [3, 2] })
+    expect(u.statusCode, u.body).toBe(200)
+    expect(u.json().pushError).toBeNull()
+    expect((await api('GET', '/tasks')).json().find((t: { id: number }) => t.id === id).doors).toEqual([2, 3])
+    expect(at0730()).toEqual([2, 3])
+
+    expect((await api('POST', '/tasks', { ...body, doors: [] })).statusCode).toBe(400)
+    const { doors: _doors, ...noDoor } = body
+    expect((await api('POST', '/tasks', noDoor)).statusCode).toBe(400)
+
+    await api('DELETE', `/tasks/${id}`)
+    expect(at0730()).toEqual([])
+  })
+
   it('expansion board: default not installed, never written to the controller', async () => {
     const settings = (await api('GET', `/controllers/${controllerId}/settings`)).json()
     expect(settings.expansionBoard).toMatchObject({ installed: false, doorOpenTooLong: 25, duressCode: null })

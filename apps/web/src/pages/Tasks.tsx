@@ -2,6 +2,8 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
+  Chip,
   Group,
   Modal,
   NumberInput,
@@ -25,12 +27,12 @@ import { api, notifyError, notifyOk } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useCodes } from '../lib/codes'
 import { DATE_INPUT_FORMAT, fmtDate, today } from '../lib/format'
-import { useControllers } from '../lib/queries'
+import { useControllers, useDoors } from '../lib/queries'
 
 interface Task {
   id: number
   controllerId: number
-  door: number
+  doors: number[]
   task: number
   validFrom: string
   validTo: string
@@ -48,9 +50,25 @@ export function TasksPage() {
   const qc = useQueryClient()
   const { can } = useAuth()
   const controllers = useControllers()
+  const doors = useDoors()
   const tasks = useQuery({ queryKey: ['tasks'], queryFn: () => api.get<Task[]>('/tasks') })
   const [edit, setEdit] = useState<TaskForm | null>(null)
   const ctrlName = (id: number) => controllers.data?.find((c) => c.id === id)?.name ?? `#${id}`
+  /** Doors of a controller, with their names; all 4 if the door list is not known. */
+  const doorOptions = (controllerId: number) => {
+    const list = (doors.data ?? []).filter((d) => d.controllerId === controllerId).sort((a, b) => a.door - b.door)
+    // Default door names start with the controller name ("Hall - Door 1"): shown once, in the controller column
+    const prefix = `${ctrlName(controllerId)} - `
+    const short = (name: string) => (name.startsWith(prefix) ? name.slice(prefix.length) : name).trim()
+    return list.length
+      ? list.map((d) => ({ door: d.door, label: short(d.name) || String(d.door) }))
+      : [1, 2, 3, 4].map((door) => ({ door, label: String(door) }))
+  }
+  const doorsText = (task: Task) => {
+    const all = doorOptions(task.controllerId)
+    if (task.doors.length > 1 && all.every((o) => task.doors.includes(o.door))) return t('tasks.allDoors')
+    return task.doors.map((d) => all.find((o) => o.door === d)?.label ?? String(d)).join(', ')
+  }
 
   const save = async () => {
     if (!edit) return
@@ -96,7 +114,7 @@ export function TasksPage() {
               onClick={() =>
                 setEdit({
                   controllerId: controllers.data![0]!.id,
-                  door: 1,
+                  doors: [1],
                   task: 1,
                   validFrom: today(),
                   validTo: '2099-12-31',
@@ -129,7 +147,7 @@ export function TasksPage() {
             {(tasks.data ?? []).map((task) => (
               <Table.Tr key={task.id} opacity={task.enabled ? 1 : 0.5}>
                 <Table.Td>{ctrlName(task.controllerId)}</Table.Td>
-                <Table.Td>{task.door}</Table.Td>
+                <Table.Td>{doorsText(task)}</Table.Td>
                 <Table.Td className="mono">{task.startTime}</Table.Td>
                 <Table.Td>
                   {codes.task(task.task)} {!task.enabled && <Badge color="gray">{t('tasks.disabled')}</Badge>}
@@ -167,20 +185,55 @@ export function TasksPage() {
       >
         {edit && (
           <Stack>
-            <SimpleGrid cols={2}>
-              <Select
-                label={t('common.controller')}
-                data={(controllers.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
-                value={String(edit.controllerId)}
-                onChange={(v) => setEdit({ ...edit, controllerId: Number(v) })}
-              />
-              <Select
-                label={t('common.door')}
-                data={['1', '2', '3', '4']}
-                value={String(edit.door)}
-                onChange={(v) => setEdit({ ...edit, door: Number(v) })}
-              />
-            </SimpleGrid>
+            <Select
+              label={t('common.controller')}
+              data={(controllers.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))}
+              value={String(edit.controllerId)}
+              onChange={(v) => {
+                const controllerId = Number(v)
+                const valid = doorOptions(controllerId).map((o) => o.door)
+                const kept = edit.doors.filter((d) => valid.includes(d))
+                setEdit({ ...edit, controllerId, doors: kept.length ? kept : [valid[0]!] })
+              }}
+            />
+            <Stack gap={4}>
+              <Group justify="space-between">
+                <Text size="sm" fw={500}>
+                  {t('tasks.doors')}
+                </Text>
+                <Checkbox
+                  size="xs"
+                  label={t('tasks.allDoors')}
+                  checked={doorOptions(edit.controllerId).every((o) => edit.doors.includes(o.door))}
+                  onChange={(e) =>
+                    setEdit({
+                      ...edit,
+                      doors: e.currentTarget.checked
+                        ? doorOptions(edit.controllerId).map((o) => o.door)
+                        : [doorOptions(edit.controllerId)[0]!.door],
+                    })
+                  }
+                />
+              </Group>
+              <Chip.Group
+                multiple
+                value={edit.doors.map(String)}
+                onChange={(v) => setEdit({ ...edit, doors: v.map(Number).sort() })}
+              >
+                <Group gap={4}>
+                  {doorOptions(edit.controllerId).map((o) => (
+                    <Chip key={o.door} value={String(o.door)} size="xs">
+                      {o.label}
+                    </Chip>
+                  ))}
+                </Group>
+              </Chip.Group>
+              {edit.doors.length === 0 && (
+                <Text size="xs" c="red">
+                  {t('tasks.doorsRequired')}
+                </Text>
+              )}
+            </Stack>
             <Select
               label={t('tasks.action')}
               data={TASK_TYPES.map((v) => ({ value: String(v), label: codes.task(v) }))}
@@ -226,7 +279,9 @@ export function TasksPage() {
               checked={edit.enabled}
               onChange={(e) => setEdit({ ...edit, enabled: e.currentTarget.checked })}
             />
-            <Button onClick={() => void save()}>{t('tasks.saveAndSend')}</Button>
+            <Button disabled={edit.doors.length === 0} onClick={() => void save()}>
+              {t('tasks.saveAndSend')}
+            </Button>
           </Stack>
         )}
       </Modal>

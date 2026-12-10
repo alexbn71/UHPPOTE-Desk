@@ -5,6 +5,20 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.2.8] - 2026-12-10
+
+### Added
+- **Scheduled tasks on several doors.** A task can act on several doors of the same controller, with an *All doors*
+  shortcut: it is one row, edited, disabled or deleted once, and the controller receives one entry per door (it has
+  no task for several doors). Suggested by a user who had to create the same task four times.
+
+### Changed
+- API: tasks have a `doors` list (`GET`, `POST`, `PUT /api/tasks`). The single `door` is still accepted when
+  writing and is returned as the first door, so existing scripts keep working; a script that reads only `door`
+  sees just the first door of a multi-door task.
+- Database migration 13 (column `doors` on `tasks`; existing tasks keep their door). Going back to 1.2.7 after
+  creating multi-door tasks would keep only their first door.
+
 ## [1.2.7] - 2026-12-09
 
 ### Changed

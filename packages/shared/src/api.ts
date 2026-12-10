@@ -194,17 +194,28 @@ export const timeProfileInputSchema = z.object({
   linkedTo: z.number().int().min(2).max(254).nullable().default(null),
 })
 
-export const taskInputSchema = z.object({
-  controllerId: z.number().int(),
-  door: doorNumberSchema,
-  task: z.number().int().min(0).max(12),
-  validFrom: dateSchema,
-  validTo: dateSchema,
-  weekdays: weekdaysSchema,
-  startTime: hhmmSchema,
-  moreCards: z.number().int().min(0).max(255).default(0),
-  enabled: z.boolean().default(true),
-})
+/**
+ * A task can run on several doors of the same controller (`doors`); the controller has no
+ * "all doors" task, so it receives one entry per door. `door` (single door) is still accepted.
+ */
+export const taskInputSchema = z
+  .object({
+    controllerId: z.number().int(),
+    door: doorNumberSchema.optional(),
+    doors: z.array(doorNumberSchema).min(1).max(4).optional(),
+    task: z.number().int().min(0).max(12),
+    validFrom: dateSchema,
+    validTo: dateSchema,
+    weekdays: weekdaysSchema,
+    startTime: hhmmSchema,
+    moreCards: z.number().int().min(0).max(255).default(0),
+    enabled: z.boolean().default(true),
+  })
+  .refine((t) => t.door !== undefined || t.doors !== undefined, { message: 'door or doors required', path: ['doors'] })
+  .transform(({ door, doors, ...t }) => ({
+    ...t,
+    doors: [...new Set(doors ?? [door!])].sort((a, b) => a - b),
+  }))
 
 // ---------------------------------------------------------------------------
 // Advanced controller settings

@@ -54,6 +54,7 @@ All under `/api`. Bodies and replies are JSON.
 | `POST /people` / `PUT /people/:id` | operator | Create or change a person (`code`, `lastName`, `validFrom`, `validTo`, …) |
 | `GET /cards` / `POST /cards` | read / operator | Cards; create with `{ "number": 10058400, "personId": 12 }` |
 | `PUT /people/:id/permissions` | operator | Door permissions of a person |
+| `GET /tasks` / `POST /tasks` / `PUT /tasks/:id` | read / administrator | Scheduled tasks; `doors` is the list of doors (1–4) the task acts on, e.g. `"doors": [1, 2, 3, 4]`; the single `door` is still accepted when writing, and returned as the first door |
 | `GET /attendance/report?from=&to=` | read | Attendance report |
 | `POST /punches` | operator | Manual punch |
 | `GET /system/info` | read | Version, counts, network settings |

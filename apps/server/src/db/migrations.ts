@@ -507,4 +507,13 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE plate_reads ADD COLUMN gate_busy INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    id: 13,
+    name: 'tasks on several doors',
+    sql: /* sql */ `
+      -- comma-separated door numbers (e.g. "1,2,3,4"); the column door keeps the first one
+      ALTER TABLE tasks ADD COLUMN doors TEXT NOT NULL DEFAULT '';
+      UPDATE tasks SET doors = CAST(door AS TEXT);
+    `,
+  },
 ]

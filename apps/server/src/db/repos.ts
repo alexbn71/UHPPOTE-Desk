@@ -563,7 +563,8 @@ export interface TimeProfileRecord {
 export interface TaskRecord {
   id: number
   controllerId: number
-  door: number
+  /** Doors the task runs on (sorted); the controller gets one entry per door. */
+  doors: number[]
   task: number
   validFrom: string
   validTo: string
@@ -620,6 +621,7 @@ export class ScheduleRepo {
       id: number
       controller_id: number
       door: number
+      doors: string
       task: number
       valid_from: string
       valid_to: string
@@ -636,7 +638,7 @@ export class ScheduleRepo {
     return rows.map((r) => ({
       id: r.id,
       controllerId: r.controller_id,
-      door: r.door,
+      doors: r.doors ? r.doors.split(',').map(Number) : [r.door],
       task: r.task,
       validFrom: r.valid_from,
       validTo: r.valid_to,
@@ -650,7 +652,8 @@ export class ScheduleRepo {
   saveTask(t: Omit<TaskRecord, 'id'>, id?: number): number {
     const params = [
       t.controllerId,
-      t.door,
+      t.doors[0]!,
+      t.doors.join(','),
       t.task,
       t.validFrom,
       t.validTo,
@@ -661,13 +664,13 @@ export class ScheduleRepo {
     ]
     if (id) {
       this.db.run(
-        'UPDATE tasks SET controller_id = ?, door = ?, task = ?, valid_from = ?, valid_to = ?, weekdays = ?, start_time = ?, more_cards = ?, enabled = ? WHERE id = ?',
+        'UPDATE tasks SET controller_id = ?, door = ?, doors = ?, task = ?, valid_from = ?, valid_to = ?, weekdays = ?, start_time = ?, more_cards = ?, enabled = ? WHERE id = ?',
         [...params, id],
       )
       return id
     }
     return this.db.run(
-      'INSERT INTO tasks (controller_id, door, task, valid_from, valid_to, weekdays, start_time, more_cards, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO tasks (controller_id, door, doors, task, valid_from, valid_to, weekdays, start_time, more_cards, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       params,
     ).lastInsertRowid
   }

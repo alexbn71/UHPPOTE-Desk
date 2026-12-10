@@ -58,7 +58,8 @@ export function registerScheduleRoutes(app: FastifyInstance, ctx: AppContext): v
 
   app.get('/tasks', viewer, async (req) => {
     const q = z.object({ controllerId: z.coerce.number().int().optional() }).parse(req.query)
-    return ctx.schedule.tasks(q.controllerId)
+    // door (first door) kept for API clients written before tasks on several doors
+    return ctx.schedule.tasks(q.controllerId).map((t) => ({ ...t, door: t.doors[0] }))
   })
 
   const pushTasks = async (req: FastifyRequest, controllerId: number) => {

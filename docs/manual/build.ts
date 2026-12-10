@@ -370,7 +370,7 @@ const browser = await chromium.launch()
 
 await call('POST', '/tasks', {
   controllerId: controller.id,
-  door: 2,
+  doors: [1, 2],
   task: 1,
   validFrom: `${year}-01-01`,
   validTo: `${year + 1}-12-31`,
@@ -381,7 +381,7 @@ await call('POST', '/tasks', {
 })
 await call('POST', '/tasks', {
   controllerId: controller.id,
-  door: 2,
+  doors: [1, 2],
   task: 0,
   validFrom: `${year}-01-01`,
   validTo: `${year + 1}-12-31`,
