@@ -226,6 +226,74 @@ describe('events and commands', () => {
     expect(JSON.parse(audit!.details)).toMatchObject({ door: 2, source: 'mqtt' })
   })
 
+  it('publishes a mode select per door, with translated options and the current mode', async () => {
+    const select = json(configTopic('select', 'door1_mode'))
+    expect(select).toMatchObject({
+      name: 'Modalità',
+      state_topic: `uhd/${SERIAL}/door/1/mode`,
+      command_topic: `uhd/${SERIAL}/door/1/mode/set`,
+      options: ['Controllata', 'Normalmente aperta', 'Normalmente chiusa'],
+      device: { identifiers: [`uhppote_desk_${SERIAL}_door1`] },
+    })
+    expect(select.value_template).toContain('"normally_open":"Normalmente aperta"')
+    expect(select.command_template).toContain('"Normalmente aperta":"normally_open"')
+    await waitFor(() => seen.get(`uhd/${SERIAL}/door/1/mode`) === 'controlled')
+  })
+
+  it('sets the door mode from Home Assistant: controller, database, state topic and audit', async () => {
+    const door = ctx.controllers.doorByNumber(controllerId, 1)!
+    try {
+      await ha.publishAsync(`uhd/${SERIAL}/door/1/mode/set`, 'normally_open')
+      await waitFor(() => seen.get(`uhd/${SERIAL}/door/1/mode`) === 'normally_open')
+      expect(fake.doors[0]).toEqual({ mode: 1, delay: door.delay })
+      expect(ctx.controllers.door(door.id)).toMatchObject({ mode: 1, delay: door.delay, name: door.name })
+      const audit = ctx.db.get<{ details: string }>(
+        "SELECT details FROM audit_log WHERE action = 'set-door-control' ORDER BY id DESC LIMIT 1",
+      )
+      expect(JSON.parse(audit!.details)).toMatchObject({ door: 1, mode: 1, source: 'mqtt' })
+
+      // the protocol number is accepted too
+      await ha.publishAsync(`uhd/${SERIAL}/door/1/mode/set`, '2')
+      await waitFor(() => seen.get(`uhd/${SERIAL}/door/1/mode`) === 'normally_closed')
+      expect(fake.doors[0]!.mode).toBe(2)
+      expect(ctx.controllers.door(door.id)!.mode).toBe(2)
+    } finally {
+      await ha.publishAsync(`uhd/${SERIAL}/door/1/mode/set`, 'controlled')
+      await waitFor(() => seen.get(`uhd/${SERIAL}/door/1/mode`) === 'controlled')
+    }
+    expect(fake.doors[0]!.mode).toBe(3)
+    expect(ctx.controllers.door(door.id)!.mode).toBe(3)
+  })
+
+  it('ignores an unknown mode and keeps the controller unchanged when it does not answer', async () => {
+    const door = ctx.controllers.doorByNumber(controllerId, 2)!
+    seen.delete(`uhd/${SERIAL}/door/2/mode`)
+    await ha.publishAsync(`uhd/${SERIAL}/door/2/mode/set`, 'wide_open')
+    await waitFor(() => seen.get(`uhd/${SERIAL}/door/2/mode`) === 'controlled')
+    expect(fake.doors[1]!.mode).toBe(3)
+
+    // controller offline: the database keeps the old mode and the select goes back to it
+    fake.offline = true
+    try {
+      seen.delete(`uhd/${SERIAL}/door/2/mode`)
+      await ha.publishAsync(`uhd/${SERIAL}/door/2/mode/set`, 'normally_open')
+      await waitFor(() => seen.get(`uhd/${SERIAL}/door/2/mode`) === 'controlled', 5000)
+      expect(ctx.controllers.door(door.id)!.mode).toBe(3)
+    } finally {
+      fake.offline = false
+    }
+  })
+
+  it('republishes the mode when the door is changed from the Doors page', async () => {
+    const door = ctx.controllers.doorByNumber(controllerId, 4)!
+    ctx.controllers.updateDoor(door.id, { ...door, mode: 2 })
+    ctx.mqtt!.refresh(0)
+    await waitFor(() => seen.get(`uhd/${SERIAL}/door/4/mode`) === 'normally_closed')
+    ctx.controllers.updateDoor(door.id, { ...door, mode: 3 })
+    ctx.mqtt!.refresh(0)
+    await waitFor(() => seen.get(`uhd/${SERIAL}/door/4/mode`) === 'controlled')
+  })
+
   it('turns the fire sensor on at the fire event and off soon after the input is released', async () => {
     const fire = () => json(`uhd/${SERIAL}/state`).fireAlarm as boolean
     // like the real controller: the pushed event has the fire bit still clear, releasing it sends nothing;
@@ -321,6 +389,11 @@ describe('events and commands', () => {
     await ha.publishAsync(`uhd/${SERIAL}/door/3/open`, 'OPEN')
     await new Promise((r) => setTimeout(r, 300))
     expect(fake.requestCount.get(OPEN_DOOR) ?? 0).toBe(before)
+    // and no mode select for it
+    expect(seen.get(configTopic('select', 'door3_mode'))).toBe('')
+    await ha.publishAsync(`uhd/${SERIAL}/door/3/mode/set`, 'normally_open')
+    await new Promise((r) => setTimeout(r, 300))
+    expect(fake.doors[2]!.mode).toBe(3)
   })
 
   it('marks the controller unavailable when it goes offline', async () => {

@@ -800,6 +800,7 @@
     <tr><td colspan="2"><b>Puerta</b> (una por puerta activa)</td></tr>
     <tr><td>Puerta, Cerradura</td><td>sensor de puerta (encendido = abierta); relé (encendido = desbloqueada)</td></tr>
     <tr><td>Abrir</td><td>botón que abre la puerta (se puede desactivar con <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>
+    <tr><td>Modo</td><td>selección del modo de la puerta: controlada, normalmente abierta, normalmente cerrada; un cambio se envía al controlador y se guarda, como en <a href="#doors">Puertas</a> (no con <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>
     <tr><td>Acceso</td><td>entidad de evento: permitido, denegado, puerta, alarma — con persona, tarjeta, sentido y motivo</td></tr>
     <tr><td>Último acceso</td><td>nombre de la última persona que pasó</td></tr>
   </table>

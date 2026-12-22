@@ -805,6 +805,7 @@
     <tr><td colspan="2"><b>Door</b> (one per active door)</td></tr>
     <tr><td>Door, Lock</td><td>door sensor (on = open); relay (on = unlocked)</td></tr>
     <tr><td>Open</td><td>button that opens the door (can be disabled with <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>
+    <tr><td>Mode</td><td>select with the door mode: controlled, normally open, normally closed; a change is sent to the controller and saved, like in <a href="#doors">Doors</a> (not with <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>
     <tr><td>Access</td><td>event entity: granted, denied, door, alarm — with person, card, direction and reason</td></tr>
     <tr><td>Last access</td><td>name of the last person who swiped</td></tr>
   </table>

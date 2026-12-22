@@ -77,7 +77,7 @@ All optional: without `MQTT_URL` the integration is off. Details in **[HOME-ASSI
 |---|---|---|
 | `MQTT_URL` | — | Broker URL, e.g. `mqtt://192.168.1.10:1883` or `mqtts://broker.lan:8883`. |
 | `MQTT_USERNAME` / `MQTT_PASSWORD` | — | Broker credentials. |
-| `MQTT_DOOR_CONTROL` | `true` | `false` = Home Assistant sees doors and events but gets no *Open* buttons, and open commands are ignored. |
+| `MQTT_DOOR_CONTROL` | `true` | `false` = Home Assistant sees doors and events but gets no *Open* buttons and *Mode* selects, and open and mode commands are ignored. |
 | `MQTT_LANGUAGE` | `en` | Language of the entity names and event texts: `en`, `it`, `es`, `fr`, `de`. |
 | `MQTT_BASE_TOPIC` | `uhppote-desk` | Prefix of the published topics. |
 | `MQTT_DISCOVERY_PREFIX` | `homeassistant` | Home Assistant discovery prefix (change it only if you changed it in Home Assistant). |

@@ -1301,6 +1301,7 @@ export const fr: Messages = {
     clockDrift: "Décalage de l'horloge",
     expansionOutput: 'Sortie extension {{n}}',
     expansionInput: 'Entrée extension A{{n}}',
+    mode: 'Mode',
   },
   push: {
     title: 'Enregistré, mais non envoyé à tous les contrôleurs',

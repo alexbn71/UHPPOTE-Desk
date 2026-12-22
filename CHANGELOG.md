@@ -5,6 +5,18 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.2.9] - 2026-12-22
+
+### Added
+- **Door mode from Home Assistant.** Each door has a *Mode* select (*Controlled*, *Normally open*, *Normally
+  closed*), so automations can keep a door open for as long as they need, not only open it for its delay. A change
+  is the same as changing the mode in *Doors*: it is sent to the controller and saved once the controller accepts
+  it (if it does not answer, the select goes back to the previous mode). Changes made in *Doors* appear in Home
+  Assistant at once. Like the *Open* buttons, the selects exist only with `MQTT_DOOR_CONTROL=true`, and every change
+  is in the audit log (`set-door-control`, `source: mqtt`). Asked by a user moving from uhppoted-app-home-assistant.
+- MQTT topics `<base>/<serial>/door/<n>/mode` (retained: `controlled`, `normally_open`, `normally_closed`) and the
+  command `…/door/<n>/mode/set`, for Node-RED and other systems.
+
 ## [1.2.8] - 2026-12-10
 
 ### Added

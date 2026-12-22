@@ -17,7 +17,8 @@ attendance, notifications and a mobile app.
 
 If the **Mosquitto broker** add-on (or another MQTT broker known to Home Assistant) is installed, the add-on uses it
 automatically: under *Settings → Devices & services → MQTT* one device per controller and one per door appear,
-with door and lock states, the last person who swiped, access events for automations and *Open* buttons.
+with door and lock states, the last person who swiped, access events for automations, *Open* buttons and the door mode
+(controlled, normally open, normally closed).
 
 Details, entities and example automations:
 [Home Assistant guide](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/docs/HOME-ASSISTANT.md).
@@ -30,7 +31,7 @@ Details, entities and example automations:
 | Event destination | IP of Home Assistant | `IP:port` the controllers send their events to, e.g. `192.168.1.10:60001`. Set it when Home Assistant has several networks and the controllers are not on the main one. |
 | Discovery broadcast | broadcast of the main network | Address used to discover the controllers, e.g. `192.168.1.255:60000`. |
 | Home Assistant integration | on | Publish controllers, doors and events through the MQTT broker. |
-| Open doors from Home Assistant | on | Off: Home Assistant sees doors and events but gets no *Open* buttons. |
+| Open doors from Home Assistant | on | Off: Home Assistant sees doors and events but gets no *Open* buttons and *Mode* selects. |
 | Language of the entities | `en` | Language of the entity names and event texts: `en`, `it`, `es`, `fr`, `de`. |
 | Public address | empty | Public HTTPS address behind a reverse proxy, for the mobile app (fingerprint/Face ID, push). |
 | HTTPS-only cookies | off | On when the interface is published over HTTPS through a reverse proxy. |

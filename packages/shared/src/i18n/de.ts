@@ -1302,6 +1302,7 @@ export const de: Messages = {
     clockDrift: 'Uhrabweichung',
     expansionOutput: 'Erweiterungsausgang {{n}}',
     expansionInput: 'Erweiterungseingang A{{n}}',
+    mode: 'Modus',
   },
   push: {
     title: 'Gespeichert, aber nicht an alle Controller gesendet',

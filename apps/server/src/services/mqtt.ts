@@ -16,6 +16,19 @@ import { isRecentEvent } from './events.js'
 const NODE_ID = 'uhppote_desk'
 /** Event types (protocol) → Home Assistant event types. */
 const HA_EVENT_TYPES = ['granted', 'denied', 'door', 'alarm'] as const
+/** Door control modes (protocol 1-3) → MQTT payloads, in the order of the Home Assistant select. */
+const DOOR_MODES = [
+  [3, 'controlled'],
+  [1, 'normally_open'],
+  [2, 'normally_closed'],
+] as const
+const modeKey = (mode: number) => DOOR_MODES.find(([m]) => m === mode)?.[1] ?? 'controlled'
+/** Mode of a `mode/set` payload: the key (`normally_open`) or the protocol number (`1`); null if unknown. */
+function parseMode(payload: string): number | null {
+  const p = payload.trim().toLowerCase()
+  const found = DOOR_MODES.find(([m, key]) => key === p || String(m) === p)
+  return found ? found[0] : null
+}
 
 export interface MqttStatus {
   enabled: boolean
@@ -36,6 +49,8 @@ export interface MqttStatus {
  * - `<serial>/door/<n>/event`        recent events of a door, for the HA `event` entity
  * - `<serial>/door/<n>/last_access`  last card swipe of a door, JSON (retained)
  * - `<serial>/door/<n>/open`         command: any payload opens the door
+ * - `<serial>/door/<n>/mode`         door control mode: controlled, normally_open, normally_closed (retained)
+ * - `<serial>/door/<n>/mode/set`     command: sets the door mode (saved like a change from the Doors page)
  *
  * Home Assistant gets one device per controller and one per door (linked to its controller).
  */
@@ -120,9 +135,10 @@ export class MqttService {
     const base = this.config.baseTopic
     const prefix = this.config.discoveryPrefix
     try {
-      await client.subscribeAsync([`${prefix}/+/${NODE_ID}/+/config`, `${prefix}/status`, `${base}/+/door/+/open`], {
-        qos: 1,
-      })
+      await client.subscribeAsync(
+        [`${prefix}/+/${NODE_ID}/+/config`, `${prefix}/status`, `${base}/+/door/+/open`, `${base}/+/door/+/mode/set`],
+        { qos: 1 },
+      )
     } catch (err) {
       this.opts.logger?.warn?.(`MQTT: subscribe failed: ${(err as Error).message}`)
     }
@@ -142,8 +158,60 @@ export class MqttService {
       if (payload.toString() === 'online') this.refresh(Math.floor(Math.random() * 1000) + 500)
       return
     }
-    const m = new RegExp(`^${escapeRegExp(this.config.baseTopic)}/(\\d+)/door/([1-4])/open$`).exec(topic)
-    if (m) void this.openDoor(Number(m[1]), Number(m[2]))
+    const m = new RegExp(`^${escapeRegExp(this.config.baseTopic)}/(\\d+)/door/([1-4])/(open|mode/set)$`).exec(topic)
+    if (!m) return
+    if (m[3] === 'open') void this.openDoor(Number(m[1]), Number(m[2]))
+    else void this.setDoorMode(Number(m[1]), Number(m[2]), payload.toString())
+  }
+
+  /**
+   * Sets the control mode of a door, like a change from the Doors page: sent to the controller and, once it
+   * accepted it, saved in the database (so a later full synchronisation keeps it). On failure the previous
+   * mode is published again, and the Home Assistant select goes back to it.
+   */
+  private async setDoorMode(serial: number, doorNumber: number, payload: string): Promise<void> {
+    const log = this.opts.logger
+    if (!this.config.doorControl) {
+      log?.warn?.(`MQTT: door ${serial}/${doorNumber} mode request ignored (MQTT_DOOR_CONTROL=false)`)
+      return
+    }
+    const c = this.controllers.getBySerial(serial)
+    const door = c && this.controllers.doorByNumber(c.id, doorNumber)
+    if (!c || !c.enabled || !door || !door.active) {
+      log?.warn?.(`MQTT: mode request for unknown or disabled door ${serial}/${doorNumber}`)
+      return
+    }
+    const mode = parseMode(payload)
+    if (mode === null) {
+      log?.warn?.(`MQTT: door "${door.name}": unknown mode "${payload.slice(0, 40)}"`)
+      this.publishDoorMode(serial, doorNumber, door.mode)
+      return
+    }
+    if (mode === door.mode) {
+      this.publishDoorMode(serial, doorNumber, mode)
+      return
+    }
+    try {
+      await this.gateway.run(
+        null,
+        c.id,
+        'set-door-control',
+        { door: door.door, name: door.name, mode, delay: door.delay, source: 'mqtt' },
+        (client, t) => client.setDoorControl(t, { door: door.door, mode, delay: door.delay }),
+      )
+      // re-read: the door may have been edited while the controller was answering
+      const current = this.controllers.door(door.id)
+      if (current) this.controllers.updateDoor(door.id, { ...current, mode })
+      this.publishDoorMode(serial, doorNumber, mode)
+      log?.info?.(`MQTT: door "${door.name}" set to ${modeKey(mode)}`)
+    } catch (err) {
+      log?.warn?.(`MQTT: setting the mode of door "${door.name}" failed: ${(err as Error).message}`)
+      this.publishDoorMode(serial, doorNumber, door.mode)
+    }
+  }
+
+  private publishDoorMode(serial: number, doorNumber: number, mode: number): void {
+    this.publish(`${this.config.baseTopic}/${serial}/door/${doorNumber}/mode`, modeKey(mode), true)
   }
 
   private async openDoor(serial: number, doorNumber: number): Promise<void> {
@@ -197,7 +265,11 @@ export class MqttService {
       if (!desired.has(topic)) this.publish(topic, '', true)
     }
     for (const [topic, config] of desired) this.publish(topic, config, true)
-    for (const c of controllers) this.publishState(c.serial, this.gateway.hub.state(c.id))
+    for (const c of controllers) {
+      this.publishState(c.serial, this.gateway.hub.state(c.id))
+      for (const d of this.controllers.doors(c.id).filter((x) => x.active))
+        this.publishDoorMode(c.serial, d.door, d.mode)
+    }
   }
 
   private publishState(serial: number, s: ControllerLiveState): void {
@@ -408,6 +480,21 @@ export class MqttService {
           payload_press: 'OPEN',
           device,
         })
+        // options are the translated names; the topics carry the language-independent keys
+        const labels = DOOR_MODES.map(([m, key]) => [key, this.t.t(`codes.doorMode.${m}`)] as const)
+        const toLabel = JSON.stringify(Object.fromEntries(labels))
+        const toKey = JSON.stringify(Object.fromEntries(labels.map(([key, label]) => [label, key])))
+        add('select', `${did}_mode`, {
+          name: t('mqtt.mode'),
+          icon: 'mdi:door-closed-lock',
+          ...availability,
+          state_topic: `${doorTopic}/mode`,
+          value_template: `{{ ${toLabel}.get(value, value) }}`,
+          command_topic: `${doorTopic}/mode/set`,
+          command_template: `{{ ${toKey}.get(value, value) }}`,
+          options: labels.map(([, label]) => label),
+          device,
+        })
       }
       add('event', `${did}_access`, {
         name: t('mqtt.access'),
@@ -427,7 +514,7 @@ export class MqttService {
         device,
       })
     }
-    // the open buttons are left out when door control is disabled: their stale configs get removed
+    // the open buttons and mode selects are left out when door control is disabled: their stale configs get removed
     return out
   }
 }

@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.2.9
+
+- Home Assistant: *Mode* select per door (controlled, normally open, normally closed), to keep a door open from
+  automations; saved like a change in *Doors*. Asked by a user coming from uhppoted-app-home-assistant.
+
 ## 1.2.8
 
 - Scheduled tasks on several doors (with *All doors*): one task to create, edit and delete instead of one per

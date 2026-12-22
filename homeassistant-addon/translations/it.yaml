@@ -21,7 +21,7 @@ configuration:
       aggiuntivo Mosquitto), configurato automaticamente.
   mqtt_door_control:
     name: Apertura porte da Home Assistant
-    description: Disattivato = Home Assistant vede porte ed eventi ma non ha i pulsanti Apri.
+    description: Disattivato = Home Assistant vede porte ed eventi ma non ha i pulsanti Apri e le selezioni Modalità.
   mqtt_language:
     name: Lingua delle entità
     description: Lingua dei nomi delle entità e dei testi degli eventi in Home Assistant.

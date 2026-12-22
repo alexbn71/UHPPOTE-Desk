@@ -1285,6 +1285,7 @@ export const it: Messages = {
     clockDrift: 'Scarto orologio',
     expansionOutput: 'Uscita scheda espansione {{n}}',
     expansionInput: 'Ingresso scheda espansione A{{n}}',
+    mode: 'Modalità',
   },
   push: {
     title: 'Salvato, ma non inviato a tutti i controller',

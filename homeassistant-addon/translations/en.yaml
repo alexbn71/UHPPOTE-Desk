@@ -21,7 +21,7 @@ configuration:
       configured automatically.
   mqtt_door_control:
     name: Open doors from Home Assistant
-    description: Off = Home Assistant sees doors and events but gets no Open buttons.
+    description: Off = Home Assistant sees doors and events but gets no Open buttons and Mode selects.
   mqtt_language:
     name: Language of the entities
     description: Language of the Home Assistant entity names and event texts.

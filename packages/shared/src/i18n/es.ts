@@ -1293,6 +1293,7 @@ export const es: Messages = {
     clockDrift: 'Desfase del reloj',
     expansionOutput: 'Salida de expansión {{n}}',
     expansionInput: 'Entrada de expansión A{{n}}',
+    mode: 'Modo',
   },
   push: {
     title: 'Guardado, pero no enviado a todos los controladores',

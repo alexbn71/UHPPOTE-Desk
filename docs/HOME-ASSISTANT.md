@@ -1,6 +1,6 @@
 # Home Assistant integration (MQTT)
 
-UHPPOTE Desk can publish its controllers and doors to an MQTT broker using **Home Assistant MQTT discovery**: the devices appear in Home Assistant by themselves, with live door states, access events for automations and *Open* buttons. No custom component is needed.
+UHPPOTE Desk can publish its controllers and doors to an MQTT broker using **Home Assistant MQTT discovery**: the devices appear in Home Assistant by themselves, with live door states, access events for automations, *Open* buttons and the door mode (controlled, normally open, normally closed). No custom component is needed.
 
 ## Home Assistant OS: the add-on
 
@@ -56,11 +56,18 @@ Adding, renaming, disabling or deleting controllers and doors in UHPPOTE Desk up
 | Door | binary sensor (`door`) | Door sensor: on = open |
 | Lock | binary sensor (`lock`) | Relay: on = **unlocked** |
 | Open | button | Opens the door (the relay is released for the door's delay). Only with `MQTT_DOOR_CONTROL=true` |
+| Mode | select | Door control mode: *Controlled*, *Normally open*, *Normally closed*. Changing it is the same as changing the mode in *Doors*: it is sent to the controller and saved. Only with `MQTT_DOOR_CONTROL=true` |
 | Access | event | Fires on each event of the door, see below |
 | Last access | sensor | Name of the last person who swiped (or the card number); attributes: card, granted, direction, reason, time |
 | Exit button | binary sensor (disabled by default) | Exit button pressed |
 
 When the controller is offline, its entities become *unavailable*; when UHPPOTE Desk stops, all of them do.
+
+### Door mode
+
+The *Mode* select keeps a door open (or locked) for as long as you want, e.g. during opening hours. A change is sent to the controller first and saved only when the controller accepts it: if the controller does not answer, the select goes back to the previous mode and the log says why (`MQTT: setting the mode of door … failed`). Changes made in the *Doors* page appear in Home Assistant at once.
+
+The select shows the mode saved in UHPPOTE Desk. A scheduled task (*Tasks* page) that switches the door mode acts directly on the controller and is not reflected in the select.
 
 ### Access events
 
@@ -121,13 +128,34 @@ actions:
 
 Open the gate from an automation or a dashboard: call `button.press` on the door's *Open* button.
 
+Keep the shop door open during opening hours:
+
+```yaml
+alias: Shop door open during opening hours
+triggers:
+  - trigger: time
+    at: "09:00:00"
+    id: open
+  - trigger: time
+    at: "19:00:00"
+    id: close
+actions:
+  - action: select.select_option
+    target:
+      entity_id: select.shop_door_1_mode
+    data:
+      option: "{{ 'Normally open' if trigger.id == 'open' else 'Controlled' }}"
+```
+
+The options are in `MQTT_LANGUAGE` (here English). To set the mode without depending on the language, publish `controlled`, `normally_open` or `normally_closed` on the `…/door/<n>/mode/set` topic (action `mqtt.publish`).
+
 The entity ids depend on the device names: check them in *Settings → Devices & services → Entities*.
 
 ## Security
 
-- Whoever can publish on the broker can open the doors through `…/door/<n>/open`. Give the broker authentication, and with Mosquitto restrict the `uhppote-desk/+/door/+/open` topics with an ACL to the Home Assistant user and UHPPOTE Desk.
-- To publish states and events without allowing openings, set `MQTT_DOOR_CONTROL=false`: the *Open* buttons are removed and the commands are ignored (with a warning in the log).
-- Every opening from MQTT is recorded in the audit log (*open-door*, details `source: mqtt`).
+- Whoever can publish on the broker can open the doors through `…/door/<n>/open`, or leave them open through `…/door/<n>/mode/set`. Give the broker authentication, and with Mosquitto restrict the `uhppote-desk/+/door/#` topics with an ACL to the Home Assistant user and UHPPOTE Desk.
+- To publish states and events without allowing openings, set `MQTT_DOOR_CONTROL=false`: the *Open* buttons and *Mode* selects are removed and the commands are ignored (with a warning in the log).
+- Every opening and mode change from MQTT is recorded in the audit log (*open-door*, *set-door-control*, details `source: mqtt`).
 - For a broker outside the local network use `mqtts://`.
 
 ## Topics
@@ -143,6 +171,8 @@ For Node-RED or other systems; `<base>` is `MQTT_BASE_TOPIC` (default `uhppote-d
 | `<base>/<serial>/door/<n>/event` | no | Recent events of the door, JSON with `event_type` (see above) |
 | `<base>/<serial>/door/<n>/last_access` | yes | Last card swipe of the door, JSON |
 | `<base>/<serial>/door/<n>/open` | — | **Command**: any payload opens the door |
+| `<base>/<serial>/door/<n>/mode` | yes | Door mode: `controlled`, `normally_open`, `normally_closed` |
+| `<base>/<serial>/door/<n>/mode/set` | — | **Command**: sets the door mode (`controlled`, `normally_open`, `normally_closed`, or the protocol number 3, 1, 2) |
 
 Discovery configs are published under `<MQTT_DISCOVERY_PREFIX>/<component>/uhppote_desk/<id>/config`, and are published again when Home Assistant restarts (`homeassistant/status` = `online`).
 
@@ -154,5 +184,6 @@ Discovery configs are published under `<MQTT_DISCOVERY_PREFIX>/<component>/uhppo
 | Log `MQTT: Connection refused: Not authorized` | Wrong `MQTT_USERNAME`/`MQTT_PASSWORD` |
 | Connected but no devices in Home Assistant | Discovery prefix different from `homeassistant`, or discovery disabled in the MQTT integration options |
 | Entities *unavailable* | The controller is offline (check *Controllers*), or UHPPOTE Desk is stopped |
+| The *Mode* select goes back to the previous mode | The controller did not accept the change (offline or not answering): see the log (`MQTT: setting the mode of door … failed`) |
 | The *Open* button does nothing | `MQTT_DOOR_CONTROL=false`, the door is inactive, or the controller does not reply: see the log (`MQTT: opening door … failed`) and the audit log |
 | Old devices remain after changing `MQTT_BASE_TOPIC` or `MQTT_DISCOVERY_PREFIX` | Delete them from Home Assistant (*Device → Delete*). Otherwise stale devices are removed automatically at every connection |

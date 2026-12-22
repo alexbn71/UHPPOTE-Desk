@@ -1280,6 +1280,7 @@ export const en = {
     clockDrift: 'Clock drift',
     expansionOutput: 'Expansion output {{n}}',
     expansionInput: 'Expansion input A{{n}}',
+    mode: 'Mode',
   },
   push: {
     title: 'Saved, but not sent to every controller',
