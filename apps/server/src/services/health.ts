@@ -1,4 +1,4 @@
-import type { Logger } from '@uhppote-desk/protocol'
+import type { ControllerStatus, Logger } from '@uhppote-desk/protocol'
 import { parseEndpoint } from '@uhppote-desk/protocol'
 import { errorInfo } from '@uhppote-desk/shared'
 import type { ControllerRepo } from '../db/repos.js'
@@ -6,15 +6,20 @@ import type { Actor, ControllerGateway } from '../gateway/gateway.js'
 import { localDateTime, parseLocal } from '../util/time.js'
 import type { EventService } from './events.js'
 
+/** Minimum interval between two automatic corrections of the same controller from its status clock. */
+const STATUS_SYNC_MIN_INTERVAL_MS = 5 * 60_000
+
 /**
  * Periodic monitoring of the controllers:
  * - status polling (online/offline, door state);
  * - on offline→online: firmware read, listener check, event collection;
- * - clock drift check and correction.
+ * - clock drift check and correction: precise check once an hour, plus the clock in every status reply, so that a
+ *   controller that lost its time (power cut) or a daylight saving change is corrected at the next poll.
  */
 export class HealthService {
   private timer: NodeJS.Timeout | null = null
   private readonly lastTimeCheck = new Map<number, number>()
+  private readonly lastStatusSync = new Map<number, number>()
   private busy = false
 
   constructor(
@@ -71,6 +76,7 @@ export class HealthService {
         .refreshExpansion(controllerId)
         .catch((err) => this.opts.logger?.debug?.(`expansion status ${controllerId}: ${(err as Error).message}`))
       if (!wasOnline) await this.onBackOnline(controllerId)
+      await this.checkStatusClock(controllerId, status)
       await this.checkTime(controllerId)
     } catch (err) {
       if (wasOnline) this.opts.logger?.warn?.(`controller ${controllerId} offline: ${(err as Error).message}`)
@@ -123,6 +129,37 @@ export class HealthService {
     }
   }
 
+  /**
+   * Corrects the clock when the time in the status reply is beyond the threshold (or not a valid date, as after a
+   * power cut), without waiting for the hourly check. At most once every few minutes per controller, so that a
+   * controller refusing the time does not get a command at every poll.
+   */
+  private async checkStatusClock(controllerId: number, status: ControllerStatus): Promise<void> {
+    const threshold = this.opts.timeSyncThresholdSec
+    if (threshold <= 0 || !status.systemTime) return
+    const drift = status.systemDate
+      ? Math.round((parseLocal(`${status.systemDate} ${status.systemTime}`).getTime() - Date.now()) / 1000)
+      : null
+    if (drift !== null && Math.abs(drift) <= threshold) return
+    const last = this.lastStatusSync.get(controllerId) ?? 0
+    if (Date.now() - last < STATUS_SYNC_MIN_INTERVAL_MS) return
+    this.lastStatusSync.set(controllerId, Date.now())
+    const c = this.controllers.get(controllerId)
+    const time = status.systemDate ? `${status.systemDate} ${status.systemTime}` : `invalid date, ${status.systemTime}`
+    this.opts.logger?.warn?.(
+      `controller ${c?.serial ?? controllerId} clock is ${time} (${drift === null ? 'not set' : `${drift} s off`}): correcting it`,
+    )
+    try {
+      await this.syncTime(controllerId, null, { reason: 'clock', drift })
+      // the precise hourly check starts again from here
+      this.lastTimeCheck.set(controllerId, Date.now())
+    } catch (err) {
+      this.opts.logger?.warn?.(
+        `controller ${c?.serial ?? controllerId}: setting the time failed: ${(err as Error).message}`,
+      )
+    }
+  }
+
   async measureDrift(controllerId: number): Promise<number | null> {
     const time = await this.gateway.run(null, controllerId, 'get-time', null, (client, t) => client.getTime(t), {
       audit: false,
@@ -132,9 +169,9 @@ export class HealthService {
     return drift
   }
 
-  async syncTime(controllerId: number, actor: Actor): Promise<string | null> {
+  async syncTime(controllerId: number, actor: Actor, details: Record<string, unknown> = {}): Promise<string | null> {
     const now = localDateTime()
-    const result = await this.gateway.run(actor, controllerId, 'set-time', { time: now }, (client, t) =>
+    const result = await this.gateway.run(actor, controllerId, 'set-time', { time: now, ...details }, (client, t) =>
       client.setTime(t, now),
     )
     this.gateway.hub.patch(controllerId, { controllerTime: result, driftSeconds: 0 })

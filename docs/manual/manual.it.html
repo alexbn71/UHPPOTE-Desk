@@ -578,7 +578,7 @@
   <p>Letti direttamente dal controller: numero di serie, IP, gateway, MAC, versione e data del firmware, ora del controller, numero di tessere memorizzate, ultimo evento, segnalibro di scaricamento, listener degli eventi (dove il controller invia i suoi eventi), anti-passback ed errore di sistema. La tabella <b>Porte</b> mostra modalità, ritardo di apertura, sensore e relè di ogni porta, come memorizzati nel controller.</p>
   <ul>
     <li><span class="ui">Rileggi dal controller</span> aggiorna i dati.</li>
-    <li><span class="ui">Sincronizza orologio</span> imposta l'orologio del controller sull'ora del server. Succede anche automaticamente quando la deriva supera i 30 secondi.</li>
+    <li><span class="ui">Sincronizza orologio</span> imposta l'orologio del controller sull'ora del server. Succede anche automaticamente quando la deriva supera i 30 secondi: l'orologio è controllato a ogni lettura dello stato, quindi un controller che ha perso l'ora per un'interruzione di corrente, o il cambio dell'ora legale, viene corretto in pochi secondi (il fuso orario è quello del server, <code>TZ</code>).</li>
     <li><span class="ui">Scarica eventi</span> scarica subito gli eventi non ancora raccolti.</li>
   </ul>
 
@@ -797,6 +797,7 @@
     <tr><td>Blocco forzato</td><td>blocco forzato attivo</td></tr>
     <tr><td>Uscita scheda espansione 1–4</td><td>uscite della scheda UT0311-01A (solo con <i>Scheda di espansione collegata</i>)</td></tr>
     <tr><td>Ingresso scheda espansione A1–A3</td><td>ingressi A1–A3 della scheda, <i>aperto</i> quando il contatto normalmente chiuso è aperto; letti ogni 2 secondi (non inviano eventi)</td></tr>
+    <tr><td>Scarto orologio, Sincronizza orologio</td><td>differenza dell'orologio del controller in secondi; pulsante che lo imposta sull'ora del server</td></tr>
     <tr><td colspan="2"><b>Porta</b> (una per ogni porta attiva)</td></tr>
     <tr><td>Porta, Serratura</td><td>sensore porta (acceso = aperta); relè (acceso = sbloccata)</td></tr>
     <tr><td>Apri</td><td>pulsante che apre la porta (si può disattivare con <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>

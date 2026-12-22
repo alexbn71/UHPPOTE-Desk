@@ -582,7 +582,7 @@
   <p>Read directly from the controller: serial number, IP, gateway, MAC, firmware version and date, controller time, number of stored cards, last event, download bookmark, event listener (where the controller sends its events), anti-passback and system error. The <b>Doors</b> table shows mode, opening delay, sensor and relay of each door, as stored in the controller.</p>
   <ul>
     <li><span class="ui">Read again from controller</span> refreshes the data.</li>
-    <li><span class="ui">Synchronise time</span> sets the controller clock to the server time. This also happens automatically when the drift exceeds 30 seconds.</li>
+    <li><span class="ui">Synchronise time</span> sets the controller clock to the server time. This also happens automatically when the drift exceeds 30 seconds: the clock is checked at every status poll, so a controller that lost its time in a power cut, or a daylight saving change, is corrected within seconds (the time zone is the server's, <code>TZ</code>).</li>
     <li><span class="ui">Download events</span> downloads at once the events not yet collected.</li>
   </ul>
 
@@ -802,6 +802,7 @@
     <tr><td>Forced lock</td><td>forced lock active</td></tr>
     <tr><td>Expansion output 1–4</td><td>outputs of the UT0311-01A board (only with <i>Expansion board connected</i>)</td></tr>
     <tr><td>Expansion input A1–A3</td><td>inputs A1–A3 of the board, <i>open</i> when the normally closed contact is open; read every 2 seconds (they send no event)</td></tr>
+    <tr><td>Clock drift, Sync time</td><td>difference of the controller clock in seconds; button that sets it to the server time</td></tr>
     <tr><td colspan="2"><b>Door</b> (one per active door)</td></tr>
     <tr><td>Door, Lock</td><td>door sensor (on = open); relay (on = unlocked)</td></tr>
     <tr><td>Open</td><td>button that opens the door (can be disabled with <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>

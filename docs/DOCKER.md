@@ -62,7 +62,7 @@ In the examples the server has IP `192.168.1.10` and the controllers are on the 
 | `ADMIN_2FA_BYPASS` | `false` | **Emergency access**: `true` lets **administrators** log in with the password only and switch off their own [two-factor authentication](#two-factor-authentication) without a code (lost phone and recovery codes). Operators and read-only users still need their code. A red banner is shown and every such login is in the audit log; remove the variable as soon as access is restored. |
 | `HEALTH_INTERVAL_SEC` | `15` | Interval for checking controller status (online/offline, doors). |
 | `COLLECT_INTERVAL_SEC` | `300` | Interval at which events are also downloaded from the controller, as a safety net in case a pushed event is lost. |
-| `TIME_SYNC_THRESHOLD_SEC` | `30` | Difference in seconds beyond which the controller clock is corrected automatically (`0` = never). |
+| `TIME_SYNC_THRESHOLD_SEC` | `30` | Difference in seconds beyond which the controller clock is corrected automatically (`0` = never). Checked at every status poll, so a clock lost in a power cut or a daylight saving change is corrected within seconds. |
 | `INITIAL_BACKFILL` | `5000` | Number of events already stored on a controller to import the first time it is connected. |
 | `BACKUP_HOUR` | `2` | Hour of the daily database backup (`-1` = disabled). |
 | `BACKUP_KEEP` | `14` | Number of backups to keep. |

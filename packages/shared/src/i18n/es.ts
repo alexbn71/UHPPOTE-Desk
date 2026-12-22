@@ -1294,6 +1294,7 @@ export const es: Messages = {
     expansionOutput: 'Salida de expansión {{n}}',
     expansionInput: 'Entrada de expansión A{{n}}',
     mode: 'Modo',
+    syncTime: 'Sincronizar hora',
   },
   push: {
     title: 'Guardado, pero no enviado a todos los controladores',

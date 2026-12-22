@@ -48,6 +48,7 @@ export interface MqttStatus {
  * - `<serial>/event`                 every collected event, JSON (EventDto)
  * - `<serial>/door/<n>/event`        recent events of a door, for the HA `event` entity
  * - `<serial>/door/<n>/last_access`  last card swipe of a door, JSON (retained)
+ * - `<serial>/sync_time`             command: any payload sets the controller clock to the server time
  * - `<serial>/door/<n>/open`         command: any payload opens the door
  * - `<serial>/door/<n>/mode`         door control mode: controlled, normally_open, normally_closed (retained)
  * - `<serial>/door/<n>/mode/set`     command: sets the door mode (saved like a change from the Doors page)
@@ -67,7 +68,12 @@ export class MqttService {
     private readonly config: MqttConfig,
     private readonly controllers: ControllerRepo,
     private readonly gateway: ControllerGateway,
-    private readonly opts: { version: string; logger?: Logger | undefined },
+    private readonly opts: {
+      version: string
+      logger?: Logger | undefined
+      /** Sets the controller clock to the server time (HealthService.syncTime), with audit details. */
+      syncTime?: ((controllerId: number, details: Record<string, unknown>) => Promise<unknown>) | undefined
+    },
   ) {
     this.t = translator(config.language)
   }
@@ -136,7 +142,13 @@ export class MqttService {
     const prefix = this.config.discoveryPrefix
     try {
       await client.subscribeAsync(
-        [`${prefix}/+/${NODE_ID}/+/config`, `${prefix}/status`, `${base}/+/door/+/open`, `${base}/+/door/+/mode/set`],
+        [
+          `${prefix}/+/${NODE_ID}/+/config`,
+          `${prefix}/status`,
+          `${base}/+/door/+/open`,
+          `${base}/+/door/+/mode/set`,
+          `${base}/+/sync_time`,
+        ],
         { qos: 1 },
       )
     } catch (err) {
@@ -156,6 +168,11 @@ export class MqttService {
     if (topic === `${prefix}/status`) {
       // Home Assistant restarted: it expects the configs (and states) again
       if (payload.toString() === 'online') this.refresh(Math.floor(Math.random() * 1000) + 500)
+      return
+    }
+    const sync = new RegExp(`^${escapeRegExp(this.config.baseTopic)}/(\\d+)/sync_time$`).exec(topic)
+    if (sync) {
+      void this.syncTime(Number(sync[1]))
       return
     }
     const m = new RegExp(`^${escapeRegExp(this.config.baseTopic)}/(\\d+)/door/([1-4])/(open|mode/set)$`).exec(topic)
@@ -207,6 +224,22 @@ export class MqttService {
     } catch (err) {
       log?.warn?.(`MQTT: setting the mode of door "${door.name}" failed: ${(err as Error).message}`)
       this.publishDoorMode(serial, doorNumber, door.mode)
+    }
+  }
+
+  /** Sets the controller clock from Home Assistant: allowed also without door control (it only sets the right time). */
+  private async syncTime(serial: number): Promise<void> {
+    const log = this.opts.logger
+    const c = this.controllers.getBySerial(serial)
+    if (!c || !c.enabled || !this.opts.syncTime) {
+      log?.warn?.(`MQTT: time sync request for unknown or disabled controller ${serial}`)
+      return
+    }
+    try {
+      await this.opts.syncTime(c.id, { source: 'mqtt' })
+      log?.info?.(`MQTT: clock of controller "${c.name}" synchronised`)
+    } catch (err) {
+      log?.warn?.(`MQTT: synchronising the clock of controller "${c.name}" failed: ${(err as Error).message}`)
     }
   }
 
@@ -425,10 +458,18 @@ export class MqttService {
       device_class: 'duration',
       unit_of_measurement: 's',
       entity_category: 'diagnostic',
-      enabled_by_default: false,
       ...availability,
       state_topic: state,
       value_template: '{{ value_json.driftSeconds if value_json.driftSeconds is not none else None }}',
+      device: controllerDevice,
+    })
+    add('button', `${id}_sync_time`, {
+      name: t('mqtt.syncTime'),
+      icon: 'mdi:clock-check-outline',
+      entity_category: 'config',
+      ...availability,
+      command_topic: `${base}/sync_time`,
+      payload_press: 'SYNC',
       device: controllerDevice,
     })
 

@@ -578,7 +578,7 @@
   <p>Leído directamente del controlador: número de serie, IP, puerta de enlace, MAC, versión y fecha del firmware, hora del controlador, número de tarjetas almacenadas, último evento, marcador de descarga, destino de eventos (adónde envía el controlador sus eventos), antipassback y error del sistema. La tabla <b>Puertas</b> muestra modo, retardo de apertura, sensor y relé de cada puerta, tal como están guardados en el controlador.</p>
   <ul>
     <li><span class="ui">Volver a leer del controlador</span> actualiza los datos.</li>
-    <li><span class="ui">Sincronizar hora</span> pone el reloj del controlador en la hora del servidor. También ocurre automáticamente cuando la desviación supera los 30 segundos.</li>
+    <li><span class="ui">Sincronizar hora</span> pone el reloj del controlador en la hora del servidor. También ocurre automáticamente cuando la desviación supera los 30 segundos: el reloj se comprueba en cada lectura del estado, así que un controlador que perdió la hora por un corte de luz, o el cambio de horario de verano, se corrige en pocos segundos (la zona horaria es la del servidor, <code>TZ</code>).</li>
     <li><span class="ui">Descargar eventos</span> descarga en el momento los eventos aún no recogidos.</li>
   </ul>
 
@@ -797,6 +797,7 @@
     <tr><td>Bloqueo forzado</td><td>bloqueo forzado activo</td></tr>
     <tr><td>Salida de expansión 1–4</td><td>salidas de la placa UT0311-01A (solo con <i>Placa de expansión conectada</i>)</td></tr>
     <tr><td>Entrada de expansión A1–A3</td><td>entradas A1–A3 de la placa, <i>abierta</i> cuando el contacto normalmente cerrado está abierto; se leen cada 2 segundos (no envían eventos)</td></tr>
+    <tr><td>Desfase del reloj, Sincronizar hora</td><td>diferencia del reloj del controlador en segundos; botón que lo pone en la hora del servidor</td></tr>
     <tr><td colspan="2"><b>Puerta</b> (una por puerta activa)</td></tr>
     <tr><td>Puerta, Cerradura</td><td>sensor de puerta (encendido = abierta); relé (encendido = desbloqueada)</td></tr>
     <tr><td>Abrir</td><td>botón que abre la puerta (se puede desactivar con <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>

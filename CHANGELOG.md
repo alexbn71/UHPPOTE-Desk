@@ -5,6 +5,20 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.2.10] - 2026-12-22
+
+### Changed
+- **Controller clocks corrected within seconds.** The time in every status reply (every `HEALTH_INTERVAL_SEC`) is
+  compared with the server, and beyond `TIME_SYNC_THRESHOLD_SEC` the clock is set again at once. Before, the clock
+  was checked once an hour: after a power cut that reset a controller's clock, or a daylight saving change, people
+  could be denied as outside their time profile for up to an hour. A controller reporting no valid date is corrected
+  too. At most one such correction every 5 minutes per controller; each one is logged and in the audit log
+  (`set-time`, `reason: clock`). Reported by a user whose controllers lost their time in a storm.
+
+### Added
+- Home Assistant: **Sync time** button on each controller (always available, it only sets the right time) and the
+  *Clock drift* sensor enabled by default for new installations. MQTT command `<base>/<serial>/sync_time`.
+
 ## [1.2.9] - 2026-12-22
 
 ### Added

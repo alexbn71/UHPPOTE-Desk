@@ -384,6 +384,54 @@ describe('events and commands', () => {
     }
   })
 
+  it('corrects a clock lost in a power cut at the next status poll, at most once every few minutes', async () => {
+    const lastSetTime = () =>
+      ctx.db.get<{ id: number; details: string }>(
+        "SELECT id, details FROM audit_log WHERE action = 'set-time' ORDER BY id DESC LIMIT 1",
+      )
+    const before = lastSetTime()?.id ?? 0
+    try {
+      fake.clockOffsetMs = -3 * 86400_000 // back to an old date after the power cut
+      await ctx.health.check(controllerId)
+      expect(Math.abs(fake.clockOffsetMs)).toBeLessThan(2000)
+      const audit = lastSetTime()!
+      expect(audit.id).toBeGreaterThan(before)
+      expect(JSON.parse(audit.details)).toMatchObject({ reason: 'clock' })
+      expect(Math.abs(JSON.parse(audit.details).drift + 3 * 86400)).toBeLessThan(5)
+
+      // a second jump right after (e.g. a controller refusing the time) is not chased at every poll
+      fake.clockOffsetMs = 3600_000
+      await ctx.health.check(controllerId)
+      expect(fake.clockOffsetMs).toBe(3600_000)
+    } finally {
+      fake.clockOffsetMs = 0
+    }
+  })
+
+  it('Home Assistant: clock drift sensor enabled and a Sync time button on the controller', async () => {
+    const drift = json(configTopic('sensor', 'clock_drift'))
+    expect(drift.enabled_by_default).toBeUndefined()
+    expect(json(configTopic('button', 'sync_time'))).toMatchObject({
+      name: 'Sincronizza orologio',
+      command_topic: `uhd/${SERIAL}/sync_time`,
+      entity_category: 'config',
+      device: { identifiers: [`uhppote_desk_${SERIAL}`] },
+    })
+    try {
+      fake.clockOffsetMs = 3600_000 // daylight saving change not corrected yet
+      await ha.publishAsync(`uhd/${SERIAL}/sync_time`, 'SYNC')
+      await waitFor(() => Math.abs(fake.clockOffsetMs) < 2000)
+      await waitFor(() => {
+        const a = ctx.db.get<{ details: string }>(
+          "SELECT details FROM audit_log WHERE action = 'set-time' ORDER BY id DESC LIMIT 1",
+        )
+        return !!a && JSON.parse(a.details).source === 'mqtt'
+      })
+    } finally {
+      fake.clockOffsetMs = 0
+    }
+  })
+
   it('ignores commands for a deactivated door', async () => {
     const before = fake.requestCount.get(OPEN_DOOR) ?? 0
     await ha.publishAsync(`uhd/${SERIAL}/door/3/open`, 'OPEN')

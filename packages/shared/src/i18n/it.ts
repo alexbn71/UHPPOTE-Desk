@@ -1286,6 +1286,7 @@ export const it: Messages = {
     expansionOutput: 'Uscita scheda espansione {{n}}',
     expansionInput: 'Ingresso scheda espansione A{{n}}',
     mode: 'Modalità',
+    syncTime: 'Sincronizza orologio',
   },
   push: {
     title: 'Salvato, ma non inviato a tutti i controller',

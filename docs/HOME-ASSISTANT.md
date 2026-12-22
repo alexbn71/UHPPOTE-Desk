@@ -47,7 +47,8 @@ Adding, renaming, disabling or deleting controllers and doors in UHPPOTE Desk up
 | Expansion output 1–4 | binary sensor | Output of the UT0311-01A expansion board on (only with *Expansion board connected*) |
 | Expansion input A1–A3 | binary sensor (`opening`) | Input A1–A3 of the expansion board open, i.e. its normally closed contact is open (only with *Expansion board connected*; read every 2 s) |
 | Problem | binary sensor (diagnostic) | Controller reports a system error (code in the attributes) |
-| Clock drift | sensor (diagnostic, disabled by default) | Controller clock difference, seconds |
+| Clock drift | sensor (diagnostic) | Controller clock difference, seconds |
+| Sync time | button | Sets the controller clock to the server time (always available, also with `MQTT_DOOR_CONTROL=false`) |
 
 **Door** device (one per active door, linked to its controller):
 
@@ -62,6 +63,10 @@ Adding, renaming, disabling or deleting controllers and doors in UHPPOTE Desk up
 | Exit button | binary sensor (disabled by default) | Exit button pressed |
 
 When the controller is offline, its entities become *unavailable*; when UHPPOTE Desk stops, all of them do.
+
+### Controller clock
+
+UHPPOTE Desk keeps the controller clocks right by itself: the time in every status reply (every `HEALTH_INTERVAL_SEC`, 15 s) is compared with the server, and beyond `TIME_SYNC_THRESHOLD_SEC` (30 s) the clock is set again. A controller that lost its time in a power cut, or a daylight saving change, is corrected within seconds; the time zone is the server's (`TZ`, taken from Home Assistant by the add-on). Every correction is in the log and in the audit log (*set-time*). *Sync time* does the same on demand, and *Clock drift* can trigger your own automations. On installations where *Clock drift* was created disabled by an earlier version, enable it in the entity settings.
 
 ### Door mode
 
@@ -170,6 +175,7 @@ For Node-RED or other systems; `<base>` is `MQTT_BASE_TOPIC` (default `uhppote-d
 | `<base>/<serial>/event` | no | Every event stored by UHPPOTE Desk, JSON (same fields as the events API) |
 | `<base>/<serial>/door/<n>/event` | no | Recent events of the door, JSON with `event_type` (see above) |
 | `<base>/<serial>/door/<n>/last_access` | yes | Last card swipe of the door, JSON |
+| `<base>/<serial>/sync_time` | — | **Command**: any payload sets the controller clock to the server time |
 | `<base>/<serial>/door/<n>/open` | — | **Command**: any payload opens the door |
 | `<base>/<serial>/door/<n>/mode` | yes | Door mode: `controlled`, `normally_open`, `normally_closed` |
 | `<base>/<serial>/door/<n>/mode/set` | — | **Command**: sets the door mode (`controlled`, `normally_open`, `normally_closed`, or the protocol number 3, 1, 2) |

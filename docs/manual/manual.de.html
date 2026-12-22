@@ -578,7 +578,7 @@
   <p>Direkt vom Controller gelesen: Seriennummer, IP, Gateway, MAC, Firmware-Version und -Datum, Uhrzeit des Controllers, Anzahl gespeicherter Karten, letztes Ereignis, Download-Lesezeichen, Ereignis-Listener (wohin der Controller seine Ereignisse sendet), Anti-Passback und Systemfehler. Die Tabelle <b>Türen</b> zeigt Modus, Öffnungsverzögerung, Sensor und Relais jeder Tür, wie im Controller gespeichert.</p>
   <ul>
     <li><span class="ui">Erneut vom Controller lesen</span> aktualisiert die Daten.</li>
-    <li><span class="ui">Uhrzeit synchronisieren</span> stellt die Uhr des Controllers auf die Serverzeit. Das geschieht auch automatisch, wenn die Abweichung 30 Sekunden übersteigt.</li>
+    <li><span class="ui">Uhrzeit synchronisieren</span> stellt die Uhr des Controllers auf die Serverzeit. Das geschieht auch automatisch, wenn die Abweichung 30 Sekunden übersteigt: Die Uhr wird bei jeder Statusabfrage geprüft, daher wird ein Controller, der bei einem Stromausfall die Zeit verloren hat, oder die Sommer-/Winterzeitumstellung innerhalb von Sekunden korrigiert (Zeitzone des Servers, <code>TZ</code>).</li>
     <li><span class="ui">Ereignisse herunterladen</span> lädt sofort die noch nicht gesammelten Ereignisse herunter.</li>
   </ul>
 
@@ -797,6 +797,7 @@
     <tr><td>Zwangsverriegelung</td><td>Zwangsverriegelung aktiv</td></tr>
     <tr><td>Erweiterungsausgang 1–4</td><td>Ausgänge der UT0311-01A (nur mit <i>Erweiterungskarte angeschlossen</i>)</td></tr>
     <tr><td>Erweiterungseingang A1–A3</td><td>Eingänge A1–A3 der Karte, <i>offen</i>, wenn der Öffnerkontakt offen ist; alle 2 Sekunden gelesen (sie senden kein Ereignis)</td></tr>
+    <tr><td>Uhrabweichung, Uhrzeit synchronisieren</td><td>Abweichung der Controller-Uhr in Sekunden; Schaltfläche, die sie auf die Serverzeit stellt</td></tr>
     <tr><td colspan="2"><b>Tür</b> (eine pro aktiver Tür)</td></tr>
     <tr><td>Tür, Schloss</td><td>Türkontakt (an = offen); Relais (an = entriegelt)</td></tr>
     <tr><td>Öffnen</td><td>Schaltfläche, die die Tür öffnet (abschaltbar mit <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>

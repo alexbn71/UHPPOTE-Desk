@@ -1281,6 +1281,7 @@ export const en = {
     expansionOutput: 'Expansion output {{n}}',
     expansionInput: 'Expansion input A{{n}}',
     mode: 'Mode',
+    syncTime: 'Sync time',
   },
   push: {
     title: 'Saved, but not sent to every controller',

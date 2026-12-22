@@ -138,7 +138,13 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
       keep: config.backupKeep,
       logger,
     }),
-    mqtt: config.mqtt ? new MqttService(config.mqtt, controllers, gateway, { version: APP_VERSION, logger }) : null,
+    mqtt: config.mqtt
+      ? new MqttService(config.mqtt, controllers, gateway, {
+          version: APP_VERSION,
+          logger,
+          syncTime: (id, details) => health.syncTime(id, null, details),
+        })
+      : null,
     webhooks,
     integrationEvents,
     anomalies,

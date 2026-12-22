@@ -578,7 +578,7 @@
   <p>Lus directement depuis le contrôleur : numéro de série, IP, passerelle, MAC, version et date du firmware, heure du contrôleur, nombre de badges stockés, dernier événement, signet de téléchargement, destination des événements (où le contrôleur envoie ses événements), anti-passback et erreur système. Le tableau <b>Portes</b> montre mode, délai d'ouverture, capteur et relais de chaque porte, tels qu'enregistrés dans le contrôleur.</p>
   <ul>
     <li><span class="ui">Relire depuis le contrôleur</span> rafraîchit les données.</li>
-    <li><span class="ui">Synchroniser l'heure</span> règle l'horloge du contrôleur sur l'heure du serveur. Cela se fait aussi automatiquement quand l'écart dépasse 30 secondes.</li>
+    <li><span class="ui">Synchroniser l'heure</span> règle l'horloge du contrôleur sur l'heure du serveur. Cela se fait aussi automatiquement quand l'écart dépasse 30 secondes : l'horloge est vérifiée à chaque lecture de l'état, donc un contrôleur qui a perdu l'heure lors d'une coupure de courant, ou le passage à l'heure d'été ou d'hiver, est corrigé en quelques secondes (le fuseau horaire est celui du serveur, <code>TZ</code>).</li>
     <li><span class="ui">Télécharger les événements</span> télécharge tout de suite les événements pas encore collectés.</li>
   </ul>
 
@@ -797,6 +797,7 @@
     <tr><td>Verrouillage forcé</td><td>verrouillage forcé actif</td></tr>
     <tr><td>Sortie extension 1–4</td><td>sorties de la carte UT0311-01A (seulement avec <i>Carte d'extension connectée</i>)</td></tr>
     <tr><td>Entrée extension A1–A3</td><td>entrées A1–A3 de la carte, <i>ouverte</i> quand le contact normalement fermé est ouvert ; lues toutes les 2 secondes (elles n'envoient pas d'événement)</td></tr>
+    <tr><td>Décalage de l'horloge, Synchroniser l'heure</td><td>écart de l'horloge du contrôleur en secondes ; bouton qui la règle sur l'heure du serveur</td></tr>
     <tr><td colspan="2"><b>Porte</b> (une par porte active)</td></tr>
     <tr><td>Porte, Serrure</td><td>capteur de porte (allumé = ouverte) ; relais (allumé = déverrouillée)</td></tr>
     <tr><td>Ouvrir</td><td>bouton qui ouvre la porte (désactivable avec <code>MQTT_DOOR_CONTROL=false</code>)</td></tr>

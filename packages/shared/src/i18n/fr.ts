@@ -1302,6 +1302,7 @@ export const fr: Messages = {
     expansionOutput: 'Sortie extension {{n}}',
     expansionInput: 'Entrée extension A{{n}}',
     mode: 'Mode',
+    syncTime: "Synchroniser l'heure",
   },
   push: {
     title: 'Enregistré, mais non envoyé à tous les contrôleurs',

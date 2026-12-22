@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.2.10
+
+- Controller clocks corrected within seconds after a power cut or a daylight saving change (checked at every status
+  poll, before once an hour); *Sync time* button and *Clock drift* sensor on each controller.
+
 ## 1.2.9
 
 - Home Assistant: *Mode* select per door (controlled, normally open, normally closed), to keep a door open from
