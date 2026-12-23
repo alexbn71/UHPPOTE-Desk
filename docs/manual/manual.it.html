@@ -230,6 +230,7 @@
     <li>è usata da <b>più operatori contemporaneamente</b>, ognuno con un ruolo (amministratore, operatore, sola lettura) e, se serve, limitato ad alcune aree dell'edificio;</li>
     <li>tiene persone, tessere e permessi nel proprio <b>database</b> e invia automaticamente ogni modifica ai controller;</li>
     <li>riceve passaggi e allarmi <b>in tempo reale</b>, conserva lo <b>storico eventi</b> completo e calcola le <b>presenze</b> (ore lavorate, ritardi, assenze);</li>
+    <li>può <b>importare</b> tessere, permessi e fasce orarie dai controller già usati con il software originale, con i nomi presi dal suo database;</li>
     <li>è disponibile in <b>inglese, italiano, spagnolo, francese e tedesco</b>; ogni utente sceglie la sua lingua.</li>
   </ul>
 
@@ -365,7 +366,7 @@
   <p>Dopo diverse password sbagliate l'account viene bloccato per qualche minuto. Le sessioni scadono dopo alcune ore di utilizzo (12 per impostazione predefinita).</p>
   <h3>Prima configurazione — elenco dei passi</h3>
   <ol class="steps">
-    <li><b>Controller</b> → <span class="ui">Cerca in rete</span>: trova i controller, aggiungili e dai loro un nome (<a href="#controllers">capitolo 17</a>). Se un controller ha un indirizzo IP di fabbrica fuori dalla tua rete, cambialo dalla sua pagina.</li>
+    <li><b>Controller</b> → <span class="ui">Cerca in rete</span>: trova i controller, aggiungili e dai loro un nome (<a href="#controllers">capitolo 17</a>). Se un controller ha un indirizzo IP di fabbrica fuori dalla tua rete, cambialo dalla sua pagina. Se erano usati con il software originale, comincia dalla scheda <span class="ui">Importa</span> di ogni controller (vedi <a href="#import">Se vieni dal software originale</a>).</li>
     <li><b>Porte</b>: dai a ogni porta un nome comprensibile, controlla modalità e tempo di apertura e indica i lettori da usare per le presenze (<a href="#doors">capitolo 18</a>).</li>
     <li><b>Fasce orarie</b>: crea le finestre orarie che ti servono, ad esempio "Orario d'ufficio" (<a href="#profiles">capitolo 19</a>). I permessi validi "sempre" non ne hanno bisogno.</li>
     <li><b>Reparti e zone</b>: crea l'organizzazione dell'azienda e, se vuoi, le zone dell'edificio (<a href="#structure">capitolo 15</a>).</li>
@@ -571,10 +572,20 @@
     <li>Salva: il controller compare online in pochi secondi. L'applicazione lo programma per inviarle i suoi eventi, ne sincronizza l'orologio e scarica gli eventi memorizzati.</li>
   </ol>
   <p>Un controller si può aggiungere anche a mano con il suo numero di serie. La ricerca funziona solo se il server è sullo stesso segmento di rete dei controller; con Docker il container deve usare la rete "host".</p>
-  <div class="box tip"><b>Controller già in uso?</b><p>Se il controller contiene già delle tessere (ad esempio dal software originale) e il database dell'applicazione non ne ha, aggiungendolo non si cancella nulla. Importa prima le persone, poi usa <a href="#sync">Sincronizzazione → Confronta</a> per vedere le differenze prima di allineare.</p></div>
+  <h3 id="import">Se vieni dal software originale: Importa</h3>
+  <p>Un controller usato con il software originale contiene già le tessere con i loro permessi. Quando ha delle tessere e UHPPOTE Desk non ne ha per lui, la sua pagina mostra un avviso agli amministratori. Aggiungere il controller non cancella nulla, ma una sincronizzazione completa cancellerebbe quelle tessere, perché il riferimento è il database di UHPPOTE Desk. Importale prima dalla scheda <span class="ui">Importa</span> della pagina del controller (solo amministratori):</p>
+  <ol class="steps">
+    <li>Se vuoi, allega il database del software originale: il file Access, di solito <code>iCCard3000.mdb</code> nella cartella del software originale. Chiudi prima il software originale, oppure allega una copia del file. Senza il file le persone prendono come nome il numero della tessera.</li>
+    <li>Fai clic su <span class="ui">Leggi il controller</span>. UHPPOTE Desk legge ogni tessera (numero, porte con la loro fascia oraria, PIN, validità), le fasce orarie e la modalità e il tempo di apertura di ogni porta. Sul controller non viene scritto nulla.</li>
+    <li>Controlla l'anteprima: le tessere e come ognuna è stata abbinata a una persona, le fasce orarie, le porte e gli eventuali avvisi. Scegli se rinominare le porte con i nomi del file (attivo di serie) e se importare anche le persone del file che non sono su questo controller (senza permessi su di esso; utile quando importi più controller).</li>
+    <li>Fai clic su <span class="ui">Importa</span>. Tutto viene salvato in un solo passaggio e UHPPOTE Desk e il controller risultano allineati: il risultato dice quante differenze restano (le mostra <a href="#sync">Sincronizzazione → Confronta</a>). Ogni importazione è riportata nel registro operazioni (<code>import-controller</code>).</li>
+  </ol>
+  <figure><img src="shots/controller-import.png"><figcaption><b>Figura 25</b> — Anteprima dell'importazione: ogni tessera del controller con la persona a cui va, fasce orarie e porte.</figcaption></figure>
+  <p><b>Come vengono abbinate le tessere.</b> Una tessera già presente in UHPPOTE Desk resta alla sua persona, che riceve i permessi letti dal controller; nome e dati non cambiano. Una tessera presente nel file diventa una persona con nome, matricola e reparto del software originale, oppure va alla persona che in UHPPOTE Desk ha già quella matricola (ad esempio dopo un'importazione CSV). Ogni altra tessera diventa una persona con il numero della tessera come nome, da rinominare in seguito. Le nuove persone prendono PIN e validità dal controller. Le fasce orarie che mancano in UHPPOTE Desk vengono create (con i nomi del file, se allegato); se esiste già una fascia con lo stesso numero ma con un contenuto diverso, resta quella di UHPPOTE Desk, viene segnalata nell'anteprima e sarà inviata al controller alla prossima sincronizzazione.</p>
+  <p>Con più controller, importali uno alla volta: le persone già importate vengono riconosciute dalla tessera o dalla matricola. Il file viene letto in memoria sul server e non viene conservato (fino a 256 MB; non servono né Access né driver). <b>Non vengono importati:</b> le impostazioni di presenze e turni, le timbrature del file (UHPPOTE Desk scarica da solo gli eventi memorizzati nel controller), gli operatori del software originale e le opzioni del controller (interblocco, anti-passback e le altre restano come impostate in UHPPOTE Desk). Una guida passo passo per un intero impianto è in <code>docs/MIGRATION.md</code>.</p>
 
   <h3>Pagina del controller — Diagnostica</h3>
-  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figura 25</b> — Diagnostica: tutto letto in diretta dal controller.</figcaption></figure>
+  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figura 26</b> — Diagnostica: tutto letto in diretta dal controller.</figcaption></figure>
   <p>Letti direttamente dal controller: numero di serie, IP, gateway, MAC, versione e data del firmware, ora del controller, numero di tessere memorizzate, ultimo evento, segnalibro di scaricamento, listener degli eventi (dove il controller invia i suoi eventi), anti-passback ed errore di sistema. La tabella <b>Porte</b> mostra modalità, ritardo di apertura, sensore e relè di ogni porta, come memorizzati nel controller.</p>
   <ul>
     <li><span class="ui">Rileggi dal controller</span> aggiorna i dati.</li>
@@ -583,7 +594,7 @@
   </ul>
 
   <h3>Rete e configurazione</h3>
-  <figure><img src="shots/controller-network.png"><figcaption><b>Figura 26</b> — Configurazione nell'applicazione, IP del controller e destinazione degli eventi.</figcaption></figure>
+  <figure><img src="shots/controller-network.png"><figcaption><b>Figura 27</b> — Configurazione nell'applicazione, IP del controller e destinazione degli eventi.</figcaption></figure>
   <ul>
     <li><b>Configurazione nell'applicazione</b> — come l'applicazione raggiunge il controller: numero di serie, nome, IP e porta (IP vuoto = broadcast), trasporto, zona e <b>Abilitato</b> (un controller disabilitato non viene né monitorato né sincronizzato). <span class="ui">Rimuovi</span> elimina il controller e il suo storico eventi dal database, senza modificare il controller.</li>
     <li><b>Indirizzo IP del controller</b> — cambia IP, maschera di rete e gateway memorizzati <b>nel controller</b>. Serve a portare un controller nuovo dal suo indirizzo di fabbrica alla tua rete. Il comando viene inviato in broadcast, quindi funziona anche se l'indirizzo attuale non è raggiungibile; dopo, l'applicazione verifica il nuovo indirizzo.</li>
@@ -592,7 +603,7 @@
   <div class="box warn"><b>Attenzione</b><p>Un indirizzo IP, una maschera o un gateway sbagliati rendono il controller irraggiungibile. Si potrà riconfigurare solo da un computer sullo stesso segmento di rete, con una ricerca in rete.</p></div>
 
   <h3>Impostazioni avanzate</h3>
-  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figura 27</b> — Regole di accesso, tastiere e prima tessera.</figcaption></figure>
+  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figura 28</b> — Regole di accesso, tastiere e prima tessera.</figcaption></figure>
   <p>Impostazioni che valgono per tutto il controller. Vengono salvate nel database e inviate al controller con <span class="ui">Salva e invia al controller</span>.</p>
   <ul>
     <li><b>Interblocco</b> — le porte di un gruppo non possono essere aperte contemporaneamente (bussole, ad esempio porte 1 e 2): una porta si apre solo quando le altre del suo gruppo sono chiuse. Richiede i sensori porta.</li>
@@ -606,7 +617,7 @@
   </ul>
 
   <h3>Scheda di espansione</h3>
-  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figura 28</b> — Scheda di espansione allarmi: quattro uscite e l'ingresso incendio.</figcaption></figure>
+  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figura 29</b> — Scheda di espansione allarmi: quattro uscite e l'ingresso incendio.</figcaption></figure>
   <p>La scheda di espansione allarmi UHPPOTE <b>UT0311-01A</b> (venduta anche come ACM-EC05) aggiunge al controller quattro relè di allarme e un ingresso incendio: si può accendere una sirena, una luce di avviso o mandare un segnale a una centrale antifurto o antincendio quando succede qualcosa alle porte. La configurazione è nella scheda <span class="ui">Scheda espansione</span>; <span class="ui">Salva e invia al controller</span> la scrive e poi la rilegge dal controller per verificarla (il messaggio dice <i>verificata</i> quando il controller memorizza esattamente ciò che è stato inviato); la sincronizzazione completa la riscrive.</p>
   <ul>
     <li><span class="ui">Scheda di espansione collegata</span> — la configurazione viene scritta nel controller solo quando è attiva, quindi i controller senza scheda non vengono mai toccati.</li>
@@ -629,14 +640,14 @@
   <div class="box warn"><b>Protocollo ricostruito</b><p>I comandi per la scheda di espansione non fanno parte del protocollo pubblico del controller: sono stati ricostruiti dal software del produttore. Sono stati verificati su un UT0311-L04 (firmware v9.f8) con una scheda UT0311-01A collegata: apertura forzata, porta aperta troppo a lungo, tessera non valida, ingresso incendio e uscite che seguono un segnale fanno scattare i relè, e lo stato delle uscite viene letto correttamente. Non ancora verificati: il codice coercizione, la sorgente <b>antifurto</b> e gli ingressi A1–A3. Una configurazione fatta con il software del produttore viene sostituita al salvataggio successivo: se vuoi tenerla, prima leggila e copiala nel modulo. Prima di togliere la scheda, disattiva le uscite e salva.</p></div>
 
   <h3>Manutenzione</h3>
-  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figura 29</b> — Storico delle sincronizzazioni e ripristino di fabbrica.</figcaption></figure>
+  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figura 30</b> — Storico delle sincronizzazioni e ripristino di fabbrica.</figcaption></figure>
   <p>Lo <b>storico delle sincronizzazioni</b> elenca le sincronizzazioni di questo controller, con operatore, esito e riepilogo. Il <b>ripristino di fabbrica</b> cancella impostazioni di rete, listener, tessere ed eventi del controller. Le tessere memorizzate vengono prima salvate in un file nella cartella dei backup del server; per confermare si scrive il numero di serie. Dopo un ripristino il controller va riconfigurato (IP, poi sincronizzazione).</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-cfg">Configurazione</span>
   <h2 id="doors">18 · Porte</h2>
-  <figure><img src="shots/doors.png"><figcaption><b>Figura 30</b> — Le porte di tutti i controller.</figcaption></figure>
+  <figure><img src="shots/doors.png"><figcaption><b>Figura 31</b> — Le porte di tutti i controller.</figcaption></figure>
   <p>Ogni porta di ogni controller con nome, modalità, tempo di apertura, stato in tempo reale e indicazione delle presenze. Da qui si può aprire da remoto. Modificando una porta puoi cambiare:</p>
   <ul>
     <li><b>Nome</b> — usato ovunque nell'applicazione (panoramica, eventi, permessi).</li>
@@ -650,7 +661,7 @@
 
   <span class="grp g-cfg">Configurazione</span>
   <h2 id="profiles">19 · Fasce orarie</h2>
-  <figure><img src="shots/time-profiles.png"><figcaption><b>Figura 31</b> — Fasce orarie.</figcaption></figure>
+  <figure><img src="shots/time-profiles.png"><figcaption><b>Figura 32</b> — Fasce orarie.</figcaption></figure>
   <p>Una fascia oraria dice <b>quando</b> un permesso è valido. Ogni fascia ha:</p>
   <ul>
     <li>un <b>ID</b> da 2 a 254 (il numero memorizzato nel controller) e un nome;</li>
@@ -659,7 +670,7 @@
     <li>fino a tre <b>intervalli orari</b>, ad esempio 08:00–12:30 e 13:30–18:00;</li>
     <li>facoltativamente una <b>fascia collegata</b>: se un passaggio non rientra in questa fascia, si controlla anche quella collegata. Il collegamento è il modo per combinare orari diversi in giorni diversi.</li>
   </ul>
-  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figura 32</b> — Modifica di una fascia: "Saturday morning" è collegata a "Office hours".</figcaption></figure>
+  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figura 33</b> — Modifica di una fascia: "Saturday morning" è collegata a "Office hours".</figcaption></figure>
   <p>Quando si salva una fascia, tutte le fasce vengono reinviate a ogni controller. Una fascia usata da qualche permesso non si può eliminare.</p>
   <div class="box tip"><b>Esempio</b><p>"Orario d'ufficio" (2) = lun–ven 07:30–19:00; "Sabato mattina" (4) = sab 08:00–12:30, collegata alla 2. Un permesso con la fascia 4 consente l'accesso nei giorni feriali in orario d'ufficio <i>e</i> il sabato mattina.</p></div>
 </section>
@@ -667,7 +678,7 @@
 <section class="page chapter">
   <span class="grp g-cfg">Configurazione</span>
   <h2 id="tasks">20 · Attività pianificate</h2>
-  <figure><img src="shots/tasks.png"><figcaption><b>Figura 33</b> — Attività pianificate eseguite dai controller.</figcaption></figure>
+  <figure><img src="shots/tasks.png"><figcaption><b>Figura 34</b> — Attività pianificate eseguite dai controller.</figcaption></figure>
   <p>Azioni che un controller esegue <b>da solo</b> a un'ora stabilita, nei giorni scelti e in un periodo di validità — ad esempio la porta del magazzino <i>normalmente aperta</i> alle 07:00 e di nuovo <i>controllata</i> alle 18:00. Ogni attività ha controller, porte, azione, ora di inizio, giorni, validità e un interruttore Attiva. Un'attività può agire su <b>più porte</b> dello stesso controller (<i>Tutte le porte</i> le sceglie tutte): è una sola riga, che si modifica o si elimina una volta sola, e il controller riceve una voce per porta. Azioni disponibili:</p>
   <table>
     <thead><tr><th>Azione</th><th>Effetto dall'ora di inizio</th></tr></thead>
@@ -681,7 +692,7 @@
 
   <span class="grp g-cfg">Configurazione</span>
   <h2 id="sync">21 · Sincronizzazione</h2>
-  <figure><img src="shots/sync.png"><figcaption><b>Figura 34</b> — Confronto del database con un controller.</figcaption></figure>
+  <figure><img src="shots/sync.png"><figcaption><b>Figura 35</b> — Confronto del database con un controller.</figcaption></figure>
   <p>Ogni modifica viene inviata ai controller nel momento in cui la si fa. Se in quel momento un controller non era raggiungibile (spento, guasto di rete), lo si riallinea qui. La pagina elenca i controller con il loro stato e questi comandi:</p>
   <ul>
     <li><span class="ui">Confronta</span> — legge tutte le tessere dal controller e mostra le differenze: tessere da aggiungere, da aggiornare (permessi, validità, PIN) e da togliere (presenti nel controller ma non nel database). Non cambia nulla.</li>
@@ -697,7 +708,7 @@
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="operators">22 · Operatori</h2>
-  <figure><img src="shots/operators.png"><figcaption><b>Figura 35</b> — Gli operatori dell'applicazione.</figcaption></figure>
+  <figure><img src="shots/operators.png"><figcaption><b>Figura 36</b> — Gli operatori dell'applicazione.</figcaption></figure>
   <p>Gli account che possono accedere all'applicazione. Per ogni operatore: nome utente, nome visualizzato, ruolo (vedi <a href="#roles">capitolo 4</a>), zone e ultimo accesso.</p>
   <ul>
     <li><span class="ui">Nuovo operatore</span> — scegli nome utente, nome, ruolo e, se vuoi, le zone. Se lasci vuota la password, ne viene generata una temporanea mostrata una sola volta: dalla alla persona, che dovrà cambiarla al primo accesso.</li>
@@ -710,14 +721,14 @@
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="audit">23 · Registro operazioni</h2>
-  <figure><img src="shots/audit.png"><figcaption><b>Figura 36</b> — Ogni modifica e ogni comando, con operatore ed esito.</figcaption></figure>
+  <figure><img src="shots/audit.png"><figcaption><b>Figura 37</b> — Ogni modifica e ogni comando, con operatore ed esito.</figcaption></figure>
   <p>Il registro di ogni modifica fatta nell'applicazione e di ogni comando inviato ai controller: data e ora, operatore (o <i>system</i> per le operazioni automatiche), azione (ad esempio <code>open-door</code>, <code>put-card</code>, <code>sync-cards</code>, <code>login</code>), oggetto, esito e dettagli. Filtra per azione per rispondere a domande come "chi ha aperto ieri la porta dell'ufficio sul retro?".</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="system">24 · Sistema</h2>
-  <figure><img src="shots/system.png"><figcaption><b>Figura 37</b> — Informazioni sul server.</figcaption></figure>
+  <figure><img src="shots/system.png"><figcaption><b>Figura 38</b> — Informazioni sul server.</figcaption></figure>
   <ul>
     <li><b>Server</b> — versione, nome host, tempo di attività, interfacce di rete e quantità di dati (controller, persone, tessere, eventi).</li>
     <li><b>Comunicazione con i controller</b> — le impostazioni di rete del server: indirizzo locale, broadcast per la ricerca, porta di ascolto degli eventi e <b>listener programmato</b>, cioè l'indirizzo a cui i controller inviano i loro eventi. Se non è impostato compare un avviso: gli eventi arrivano allora solo con lo scaricamento periodico, non in tempo reale.</li>
@@ -726,14 +737,14 @@
   </ul>
 
   <h2 id="password">25 · Cambia password</h2>
-  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figura 38</b> — Cambio della propria password.</figcaption></figure>
+  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figura 39</b> — Cambio della propria password.</figcaption></figure>
   <p>Dall'icona a chiave nell'intestazione. Inserisci la password attuale e due volte quella nuova (almeno 8 caratteri). Le altre sessioni aperte vengono chiuse. Se la password di <code>admin</code> è impostata dalla variabile <code>ADMIN_PASSWORD</code> del server, la pagina spiega che si può cambiare solo lì.</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Il tuo account</span>
   <h2 id="twofactor">26 · Autenticazione a due fattori</h2>
-  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figura 39</b> — Attivazione dell'autenticazione a due fattori: inquadra il QR code con un'app di autenticazione.</figcaption></figure>
+  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figura 40</b> — Attivazione dell'autenticazione a due fattori: inquadra il QR code con un'app di autenticazione.</figcaption></figure>
   <p>Oltre alla password, l'accesso chiede un codice di 6 cifre di un'app di autenticazione sul telefono (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password…). Ogni operatore la attiva dall'<b>icona a scudo</b> nell'intestazione (verde quando è attiva):</p>
   <ol>
     <li><span class="ui">Attiva</span> e conferma la password.</li>
@@ -751,7 +762,7 @@
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="rules">27 · Regole</h2>
-  <figure><img src="shots/rules.png"><figcaption><b>Figura 40</b> — Regole di automazione.</figcaption></figure>
+  <figure><img src="shots/rules.png"><figcaption><b>Figura 41</b> — Regole di automazione.</figcaption></figure>
   <p>Una regola dice <b>quando</b> succede qualcosa, <b>solo se</b> valgono certe condizioni, <b>allora</b> fai qualcosa. Per esempio: una tessera negata all'ingresso principale dopo le 20:00 → notifica di allarme; la porta del magazzino aperta per più di 5 minuti → avviso.</p>
   <ul>
     <li><b>Quando</b> — un evento qualsiasi (accesso consentito o negato, evento di porta, allarme, porta aperta o chiusa, controller scollegato o di nuovo raggiungibile, orario insolito, tentativi negati ripetuti, link per ospiti, targa) oppure <b>porta aperta per più di</b> un numero di secondi (serve il sensore porta).</li>
@@ -762,29 +773,29 @@
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="notifications">28 · Notifiche</h2>
-  <figure><img src="shots/notifications.png"><figcaption><b>Figura 41</b> — Canali di notifica.</figcaption></figure>
+  <figure><img src="shots/notifications.png"><figcaption><b>Figura 42</b> — Canali di notifica.</figcaption></figure>
   <p>Messaggi su <b>Telegram</b>, via <b>e-mail</b>, oppure a <b>ntfy</b> e <b>Gotify</b> (server push che puoi far girare sul tuo NAS). Ogni canale ha gli eventi che inviano un messaggio, un filtro facoltativo per porte, la lingua e il <b>resoconto giornaliero</b> facoltativo (chi è entrato, accessi negati, allarmi e anomalie delle ultime 24 ore). Su Telegram i messaggi che riguardano una porta possono avere un pulsante <b>Apri porta</b>, usabile solo dagli utenti Telegram indicati nel canale e per 15 minuti. <span class="ui">Invia test</span> prova subito il canale. Configurazione di ogni tipo: <code>docs/NOTIFICATIONS.md</code>.</p>
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="webhooks">29 · Webhook</h2>
-  <figure><img src="shots/webhooks.png"><figcaption><b>Figura 42</b> — Webhook in uscita.</figcaption></figure>
+  <figure><img src="shots/webhooks.png"><figcaption><b>Figura 43</b> — Webhook in uscita.</figcaption></figure>
   <p>Una richiesta HTTP <code>POST</code> ad altri sistemi (n8n, Node-RED, Make, un trigger webhook di Home Assistant, un tuo servizio) quando succede qualcosa: l'URL, gli eventi, un filtro facoltativo per porte e intestazioni aggiuntive. Ogni richiesta è firmata con il segreto del webhook (<code>X-UHPPOTE-Signature</code>). <span class="ui">Invia test</span> invia una richiesta di prova; <span class="ui">Invii</span> elenca le ultime 100 richieste con codice di stato e contenuto. Contenuti e firma: <code>docs/WEBHOOKS.md</code>.</p>
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="tokens">30 · Token API</h2>
-  <figure><img src="shots/api-tokens.png"><figcaption><b>Figura 43</b> — Token API per altri sistemi e script.</figcaption></figure>
+  <figure><img src="shots/api-tokens.png"><figcaption><b>Figura 44</b> — Token API per altri sistemi e script.</figcaption></figure>
   <p>Un token permette a un altro sistema di usare le API di UHPPOTE Desk senza l'accesso di un operatore: una domotica che apre il cancello, uno script che legge gli eventi, un sistema del personale che crea persone. Livelli di accesso: <b>sola lettura</b>, <b>lettura + apertura porte</b>, <b>operatore</b>, <b>amministratore</b>; facoltativamente limitato ad alcune zone o alle porte che può aprire, e con una data di scadenza. Il token (<code>uhd_…</code>) viene mostrato una sola volta; disattivalo o eliminalo per revocarlo. Tutto ciò che viene fatto con un token è nel registro operazioni come <code>token:&lt;nome&gt;</code>. Endpoint: <code>docs/API-TOKENS.md</code>.</p>
 
   <span class="grp g-adm">Amministrazione</span>
   <h2 id="mobile">31 · App mobile</h2>
-  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figura 44</b> — L'app mobile su un telefono.</figcaption></figure>
+  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figura 45</b> — L'app mobile su un telefono.</figcaption></figure>
   <p>La pagina <code>/m</code> è fatta per i telefoni e si può installare nella schermata home come un'app. Mostra le porte con il loro stato in tempo reale, le apre con una conferma, elenca gli ultimi eventi e riceve <b>notifiche push</b>. L'icona del telefono nell'intestazione la apre.</p>
   <ul>
     <li><span class="ui">Ricorda questo dispositivo</span> all'accesso dà al telefono un accesso lungo tutto suo: senza scadenza con impronta/Face ID registrati, altrimenti 30–180 giorni.</li>
     <li>L'apertura di una porta si conferma <b>tenendo premuto il pulsante</b> oppure, se l'amministratore lo sceglie, con l'<b>impronta/Face ID</b> del telefono.</li>
     <li>Installazione, impronta/Face ID e notifiche push richiedono HTTPS (<code>PUBLIC_URL</code> e un reverse proxy).</li>
   </ul>
-  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figura 45</b> — Impostazioni dell'app mobile e dispositivi ricordati.</figcaption></figure>
+  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figura 46</b> — Impostazioni dell'app mobile e dispositivi ricordati.</figcaption></figure>
   <p>In <span class="ui">Amministrazione → App mobile</span> gli amministratori scelgono la conferma di apertura e la durata dell'accesso, e vedono ogni dispositivo ricordato (operatore, ultimo uso, impronta/Face ID, push) per revocarlo. Dettagli: <code>docs/MOBILE.md</code>.</p>
 
   <h2 id="homeassistant">32 · Home Assistant</h2>

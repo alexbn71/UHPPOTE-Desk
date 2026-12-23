@@ -3,6 +3,12 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.3.0
+
+- Import from controllers used with the original software: cards, permissions, time profiles and doors read from
+  each controller, with names from its database (`iCCard3000.mdb`) — see the
+  [migration guide](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/docs/MIGRATION.md).
+
 ## 1.2.10
 
 - Controller clocks corrected within seconds after a power cut or a daylight saving change (checked at every status

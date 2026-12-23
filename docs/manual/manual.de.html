@@ -230,6 +230,7 @@
     <li>von <b>mehreren Bedienern gleichzeitig</b> verwendet wird, jeder mit einer Rolle (Administrator, Bediener, Nur Lesen) und bei Bedarf auf Bereiche des Gebäudes beschränkt;</li>
     <li>Personen, Karten und Berechtigungen in einer eigenen <b>Datenbank</b> hält und jede Änderung automatisch an die Controller sendet;</li>
     <li>Buchungen und Alarme <b>in Echtzeit</b> empfängt, den vollständigen <b>Ereignisverlauf</b> speichert und die <b>Anwesenheit</b> berechnet (Arbeitsstunden, Verspätungen, Abwesenheiten);</li>
+    <li>die Karten, Berechtigungen und Zeitprofile von Controllern <b>importieren</b> kann, die bereits mit der Original-Software genutzt wurden, mit den Namen aus deren Datenbank;</li>
     <li>auf <b>Englisch, Italienisch, Spanisch, Französisch und Deutsch</b> verfügbar ist; jeder Benutzer wählt seine Sprache.</li>
   </ul>
 
@@ -365,7 +366,7 @@
   <p>Nach mehreren falschen Passwörtern wird das Konto für einige Minuten gesperrt. Sitzungen laufen nach einigen Stunden ab (standardmäßig 12).</p>
   <h3>Erste Einrichtung — Checkliste</h3>
   <ol class="steps">
-    <li><b>Controller</b> → <span class="ui">Netzwerk durchsuchen</span>: Controller finden, hinzufügen und benennen (<a href="#controllers">Kapitel 17</a>). Hat ein Controller eine Werks-IP außerhalb Ihres Netzes, ändern Sie sie auf seiner Seite.</li>
+    <li><b>Controller</b> → <span class="ui">Netzwerk durchsuchen</span>: Controller finden, hinzufügen und benennen (<a href="#controllers">Kapitel 17</a>). Hat ein Controller eine Werks-IP außerhalb Ihres Netzes, ändern Sie sie auf seiner Seite. Wurden sie mit der Original-Software genutzt, beginnen Sie mit dem Reiter <span class="ui">Importieren</span> jedes Controllers (siehe <a href="#import">Umstieg von der Original-Software</a>).</li>
     <li><b>Türen</b>: jeder Tür einen sprechenden Namen geben, Modus und Öffnungszeit prüfen und die Leser für die Anwesenheit markieren (<a href="#doors">Kapitel 18</a>).</li>
     <li><b>Zeitprofile</b>: die benötigten Zeitfenster anlegen, z. B. "Bürozeit" (<a href="#profiles">Kapitel 19</a>). Berechtigungen, die "immer" gelten, brauchen keines.</li>
     <li><b>Abteilungen und Zonen</b>: die Organisation des Unternehmens und optional die Zonen des Gebäudes anlegen (<a href="#structure">Kapitel 15</a>).</li>
@@ -571,10 +572,20 @@
     <li>Speichern: Der Controller ist in wenigen Sekunden online. Die Anwendung programmiert ihn so, dass er seine Ereignisse an den Server sendet, stellt seine Uhr und lädt seine gespeicherten Ereignisse herunter.</li>
   </ol>
   <p>Ein Controller kann auch manuell mit seiner Seriennummer hinzugefügt werden. Die Suche funktioniert nur, wenn sich der Server im selben Netzsegment wie die Controller befindet; mit Docker muss der Container das "host"-Netzwerk verwenden.</p>
-  <div class="box tip"><b>Controller bereits in Gebrauch?</b><p>Enthält der Controller bereits Karten (zum Beispiel aus der Original-Software) und die Datenbank der Anwendung keine, wird beim Hinzufügen nichts gelöscht. Importieren Sie zuerst die Personen und nutzen Sie dann <a href="#sync">Synchronisierung → Vergleichen</a>, um die Unterschiede vor dem Abgleich zu sehen.</p></div>
+  <h3 id="import">Umstieg von der Original-Software: Importieren</h3>
+  <p>Ein Controller, der mit der Original-Software genutzt wurde, enthält bereits die Karten mit ihren Berechtigungen. Hat er Karten und UHPPOTE Desk für ihn keine, zeigt seine Seite den Administratoren einen Hinweis. Das Hinzufügen des Controllers löscht nichts, eine vollständige Synchronisierung würde diese Karten aber löschen, denn maßgeblich ist die Datenbank von UHPPOTE Desk. Importieren Sie sie deshalb zuerst über den Reiter <span class="ui">Importieren</span> der Controller-Seite (nur Administratoren):</p>
+  <ol class="steps">
+    <li>Hängen Sie bei Bedarf die Datenbank der Original-Software an: die Access-Datei, meist <code>iCCard3000.mdb</code> im Ordner der Original-Software. Schließen Sie vorher die Original-Software oder hängen Sie eine Kopie der Datei an. Ohne die Datei erhalten die Personen die Kartennummer als Namen.</li>
+    <li>Klicken Sie auf <span class="ui">Controller lesen</span>. UHPPOTE Desk liest jede Karte (Nummer, Türen mit ihrem Zeitprofil, PIN, Gültigkeit), die Zeitprofile sowie Modus und Öffnungszeit jeder Tür. Auf den Controller wird nichts geschrieben.</li>
+    <li>Prüfen Sie die Vorschau: die Karten und wie jede einer Person zugeordnet wurde, die Zeitprofile, die Türen und eventuelle Warnungen. Wählen Sie, ob die Türen mit den Namen aus der Datei umbenannt werden (standardmäßig an) und ob auch die Personen der Datei importiert werden, die nicht auf diesem Controller sind (ohne Berechtigungen darauf; nützlich, wenn Sie mehrere Controller importieren).</li>
+    <li>Klicken Sie auf <span class="ui">Importieren</span>. Alles wird in einem Schritt gespeichert, danach sind UHPPOTE Desk und der Controller abgeglichen: Das Ergebnis nennt die verbleibenden Unterschiede (<a href="#sync">Synchronisierung → Vergleichen</a> zeigt sie). Jeder Import steht im Protokoll (<code>import-controller</code>).</li>
+  </ol>
+  <figure><img src="shots/controller-import.png"><figcaption><b>Abbildung 25</b> — Importvorschau: jede Karte des Controllers mit der Person, der sie zugeordnet wird, Zeitprofile und Türen.</figcaption></figure>
+  <p><b>Wie Karten zugeordnet werden.</b> Eine Karte, die schon in UHPPOTE Desk ist, bleibt bei ihrer Person, die die vom Controller gelesenen Berechtigungen erhält; Name und Daten ändern sich nicht. Eine Karte aus der Datei wird zu einer Person mit Name, Personalnummer und Abteilung aus der Original-Software, oder sie geht an die Person, die diese Personalnummer in UHPPOTE Desk schon hat (zum Beispiel nach einem CSV-Import). Jede andere Karte wird zu einer Person mit der Kartennummer als Namen, die Sie später umbenennen. Neue Personen übernehmen PIN und Gültigkeit vom Controller. Zeitprofile, die in UHPPOTE Desk fehlen, werden angelegt (mit den Namen aus der Datei, falls angehängt); gibt es schon ein Profil mit derselben Nummer, aber anderem Inhalt, bleibt das von UHPPOTE Desk, wird in der Vorschau gemeldet und bei der nächsten Synchronisierung an den Controller gesendet.</p>
+  <p>Mehrere Controller importieren Sie nacheinander: Bereits importierte Personen werden an Karte oder Personalnummer erkannt. Die Datei wird auf dem Server im Speicher gelesen und nicht aufbewahrt (bis 256 MB; weder Access noch Treiber nötig). <b>Nicht importiert werden:</b> Einstellungen für Anwesenheit und Schichten, die Buchungen aus der Datei (UHPPOTE Desk lädt die im Controller gespeicherten Ereignisse selbst herunter), die Bediener der Original-Software und die Controller-Optionen (Verriegelung, Anti-Passback und die übrigen bleiben wie in UHPPOTE Desk eingestellt). Eine Schritt-für-Schritt-Anleitung für eine ganze Anlage steht in <code>docs/MIGRATION.md</code>.</p>
 
   <h3>Seite des Controllers — Diagnose</h3>
-  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Abbildung 25</b> — Diagnose: alles live vom Controller gelesen.</figcaption></figure>
+  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Abbildung 26</b> — Diagnose: alles live vom Controller gelesen.</figcaption></figure>
   <p>Direkt vom Controller gelesen: Seriennummer, IP, Gateway, MAC, Firmware-Version und -Datum, Uhrzeit des Controllers, Anzahl gespeicherter Karten, letztes Ereignis, Download-Lesezeichen, Ereignis-Listener (wohin der Controller seine Ereignisse sendet), Anti-Passback und Systemfehler. Die Tabelle <b>Türen</b> zeigt Modus, Öffnungsverzögerung, Sensor und Relais jeder Tür, wie im Controller gespeichert.</p>
   <ul>
     <li><span class="ui">Erneut vom Controller lesen</span> aktualisiert die Daten.</li>
@@ -583,7 +594,7 @@
   </ul>
 
   <h3>Netzwerk und Konfiguration</h3>
-  <figure><img src="shots/controller-network.png"><figcaption><b>Abbildung 26</b> — Konfiguration in der Anwendung, IP des Controllers und Ziel der Ereignisse.</figcaption></figure>
+  <figure><img src="shots/controller-network.png"><figcaption><b>Abbildung 27</b> — Konfiguration in der Anwendung, IP des Controllers und Ziel der Ereignisse.</figcaption></figure>
   <ul>
     <li><b>Konfiguration in der Anwendung</b> — wie die Anwendung den Controller erreicht: Seriennummer, Name, IP und Port (leere IP = Broadcast), Transport, Zone und <b>Aktiviert</b> (ein deaktivierter Controller wird weder überwacht noch synchronisiert). <span class="ui">Entfernen</span> löscht den Controller und seinen Ereignisverlauf aus der Datenbank, ohne den Controller zu ändern.</li>
     <li><b>IP-Adresse des Controllers</b> — ändert IP, Netzmaske und Gateway, die <b>im Controller</b> gespeichert sind. Damit bringen Sie einen neuen Controller von seiner Werksadresse in Ihr Netz. Der Befehl wird per Broadcast gesendet und funktioniert daher auch, wenn die aktuelle Adresse nicht erreichbar ist; danach prüft die Anwendung die neue Adresse.</li>
@@ -592,7 +603,7 @@
   <div class="box warn"><b>Vorsicht</b><p>Eine falsche IP-Adresse, Netzmaske oder ein falsches Gateway machen den Controller unerreichbar. Er lässt sich dann nur noch von einem Computer im selben Netzsegment mit einer Netzwerksuche neu konfigurieren.</p></div>
 
   <h3>Erweiterte Einstellungen</h3>
-  <figure><img src="shots/controller-advanced.png"><figcaption><b>Abbildung 27</b> — Zutrittsregeln, Tastaturen und erste Karte.</figcaption></figure>
+  <figure><img src="shots/controller-advanced.png"><figcaption><b>Abbildung 28</b> — Zutrittsregeln, Tastaturen und erste Karte.</figcaption></figure>
   <p>Einstellungen, die für den ganzen Controller gelten. Sie werden in der Datenbank gespeichert und mit <span class="ui">Speichern und an den Controller senden</span> an den Controller übertragen.</p>
   <ul>
     <li><b>Verriegelung (Interlock)</b> — die Türen einer Gruppe können nicht gleichzeitig offen sein (Schleusen, z. B. Türen 1 und 2): Eine Tür öffnet nur, wenn die anderen ihrer Gruppe geschlossen sind. Benötigt Türkontakte.</li>
@@ -606,7 +617,7 @@
   </ul>
 
   <h3>Erweiterungskarte</h3>
-  <figure><img src="shots/controller-expansion.png"><figcaption><b>Abbildung 28</b> — Alarm-Erweiterungskarte: vier Ausgänge und der Brandeingang.</figcaption></figure>
+  <figure><img src="shots/controller-expansion.png"><figcaption><b>Abbildung 29</b> — Alarm-Erweiterungskarte: vier Ausgänge und der Brandeingang.</figcaption></figure>
   <p>Die Alarm-Erweiterungskarte UHPPOTE <b>UT0311-01A</b> (auch als ACM-EC05 verkauft) ergänzt den Controller um vier Alarmrelais und einen Brandeingang: Bei Ereignissen an den Türen lassen sich eine Sirene, eine Warnleuchte oder ein Signal an eine Einbruch- oder Brandmeldezentrale schalten. Die Konfiguration steht im Register <span class="ui">Erweiterungskarte</span>; <span class="ui">Speichern und an den Controller senden</span> schreibt sie und liest sie dann zur Kontrolle vom Controller zurück (die Meldung sagt <i>geprüft</i>, wenn der Controller genau das Gesendete gespeichert hat); die vollständige Synchronisierung schreibt sie erneut.</p>
   <ul>
     <li><span class="ui">Erweiterungskarte angeschlossen</span> — die Konfiguration wird nur bei eingeschalteter Option in den Controller geschrieben, Controller ohne Karte werden also nie verändert.</li>
@@ -629,14 +640,14 @@
   <div class="box warn"><b>Rekonstruiertes Protokoll</b><p>Die Befehle für die Erweiterungskarte gehören nicht zum öffentlichen Protokoll des Controllers: Sie wurden aus der Herstellersoftware rekonstruiert. Geprüft wurden sie an einem UT0311-L04 (Firmware v9.f8) mit angeschlossener UT0311-01A: Gewaltsames Öffnen, Tür zu lange offen, ungültige Karte, Brandeingang und einem Signal folgende Ausgänge schalten die Relais, und der Zustand der Ausgänge wird korrekt gelesen. Noch nicht geprüft: der Bedrohungscode, die Quelle <b>Einbruchmeldung</b> und die Eingänge A1–A3. Eine mit der Herstellersoftware erstellte Konfiguration wird beim nächsten Speichern ersetzt: Lesen Sie sie vorher ein und übernehmen Sie sie in das Formular, wenn Sie sie behalten möchten. Bevor Sie die Karte entfernen, deaktivieren Sie die Ausgänge und speichern Sie.</p></div>
 
   <h3>Wartung</h3>
-  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Abbildung 29</b> — Verlauf der Synchronisierungen und Werksreset.</figcaption></figure>
+  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Abbildung 30</b> — Verlauf der Synchronisierungen und Werksreset.</figcaption></figure>
   <p>Der <b>Verlauf der Synchronisierungen</b> listet die Synchronisierungen dieses Controllers mit Bediener, Ergebnis und Zusammenfassung. Der <b>Werksreset</b> löscht Netzwerkeinstellungen, Listener, Karten und Ereignisse des Controllers. Die gespeicherten Karten werden vorher in eine Datei im Sicherungsordner des Servers geschrieben; zur Bestätigung geben Sie die Seriennummer ein. Nach einem Reset muss der Controller neu eingerichtet werden (IP, dann Synchronisierung).</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-cfg">Konfiguration</span>
   <h2 id="doors">18 · Türen</h2>
-  <figure><img src="shots/doors.png"><figcaption><b>Abbildung 30</b> — Die Türen aller Controller.</figcaption></figure>
+  <figure><img src="shots/doors.png"><figcaption><b>Abbildung 31</b> — Die Türen aller Controller.</figcaption></figure>
   <p>Jede Tür jedes Controllers mit Name, Modus, Öffnungszeit, Live-Zustand und Anwesenheitsmarkierung. Von hier aus lässt sie sich aus der Ferne öffnen. Beim Bearbeiten einer Tür ändern Sie:</p>
   <ul>
     <li><b>Name</b> — überall in der Anwendung verwendet (Übersicht, Ereignisse, Berechtigungen).</li>
@@ -650,7 +661,7 @@
 
   <span class="grp g-cfg">Konfiguration</span>
   <h2 id="profiles">19 · Zeitprofile</h2>
-  <figure><img src="shots/time-profiles.png"><figcaption><b>Abbildung 31</b> — Zeitprofile.</figcaption></figure>
+  <figure><img src="shots/time-profiles.png"><figcaption><b>Abbildung 32</b> — Zeitprofile.</figcaption></figure>
   <p>Ein Zeitprofil sagt, <b>wann</b> eine Berechtigung gilt. Jedes Profil hat:</p>
   <ul>
     <li>eine <b>ID</b> von 2 bis 254 (die im Controller gespeicherte Nummer) und einen Namen;</li>
@@ -659,7 +670,7 @@
     <li>bis zu drei <b>Zeitintervalle</b>, z. B. 08:00–12:30 und 13:30–18:00;</li>
     <li>optional ein <b>verknüpftes Profil</b>: Fällt eine Buchung nicht in dieses Profil, wird auch das verknüpfte geprüft. Verknüpfen ist der Weg, verschiedene Zeiten an verschiedenen Tagen zu kombinieren.</li>
   </ul>
-  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Abbildung 32</b> — Bearbeiten eines Profils: "Saturday morning" ist mit "Office hours" verknüpft.</figcaption></figure>
+  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Abbildung 33</b> — Bearbeiten eines Profils: "Saturday morning" ist mit "Office hours" verknüpft.</figcaption></figure>
   <p>Beim Speichern eines Profils werden alle Profile erneut an jeden Controller gesendet. Ein Profil, das von einer Berechtigung verwendet wird, kann nicht gelöscht werden.</p>
   <div class="box tip"><b>Beispiel</b><p>"Bürozeit" (2) = Mo–Fr 07:30–19:00; "Samstagvormittag" (4) = Sa 08:00–12:30, verknüpft mit 2. Eine Berechtigung mit Profil 4 erlaubt den Zutritt an Werktagen zur Bürozeit <i>und</i> am Samstagvormittag.</p></div>
 </section>
@@ -667,7 +678,7 @@
 <section class="page chapter">
   <span class="grp g-cfg">Konfiguration</span>
   <h2 id="tasks">20 · Geplante Aufgaben</h2>
-  <figure><img src="shots/tasks.png"><figcaption><b>Abbildung 33</b> — Von den Controllern ausgeführte geplante Aufgaben.</figcaption></figure>
+  <figure><img src="shots/tasks.png"><figcaption><b>Abbildung 34</b> — Von den Controllern ausgeführte geplante Aufgaben.</figcaption></figure>
   <p>Aktionen, die ein Controller <b>selbst</b> zu einer bestimmten Uhrzeit ausführt, an den gewählten Tagen und in einem Gültigkeitszeitraum — zum Beispiel die Lagertür um 07:00 <i>normalerweise offen</i> und um 18:00 wieder <i>gesteuert</i>. Jede Aufgabe hat Controller, Türen, Aktion, Startzeit, Tage, Gültigkeit und einen Schalter Aktiv. Eine Aufgabe kann für <b>mehrere Türen</b> desselben Controllers gelten (<i>Alle Türen</i> wählt alle aus): Sie ist eine einzige Zeile, die nur einmal bearbeitet oder gelöscht wird, und der Controller erhält einen Eintrag pro Tür. Verfügbare Aktionen:</p>
   <table>
     <thead><tr><th>Aktion</th><th>Wirkung ab der Startzeit</th></tr></thead>
@@ -681,7 +692,7 @@
 
   <span class="grp g-cfg">Konfiguration</span>
   <h2 id="sync">21 · Synchronisierung</h2>
-  <figure><img src="shots/sync.png"><figcaption><b>Abbildung 34</b> — Vergleich der Datenbank mit einem Controller.</figcaption></figure>
+  <figure><img src="shots/sync.png"><figcaption><b>Abbildung 35</b> — Vergleich der Datenbank mit einem Controller.</figcaption></figure>
   <p>Jede Änderung wird in dem Moment an die Controller gesendet, in dem sie gemacht wird. War ein Controller in diesem Moment nicht erreichbar (ausgeschaltet, Netzwerkfehler), wird er hier abgeglichen. Die Seite listet die Controller mit ihrem Zustand und diesen Befehlen:</p>
   <ul>
     <li><span class="ui">Vergleichen</span> — liest alle Karten aus dem Controller und zeigt die Unterschiede: hinzuzufügende Karten, zu aktualisierende Karten (Berechtigungen, Gültigkeit, PIN) und zu entfernende Karten (im Controller vorhanden, aber nicht in der Datenbank). Es wird nichts geändert.</li>
@@ -697,7 +708,7 @@
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="operators">22 · Bediener</h2>
-  <figure><img src="shots/operators.png"><figcaption><b>Abbildung 35</b> — Die Bediener der Anwendung.</figcaption></figure>
+  <figure><img src="shots/operators.png"><figcaption><b>Abbildung 36</b> — Die Bediener der Anwendung.</figcaption></figure>
   <p>Die Konten, die sich an der Anwendung anmelden können. Für jeden Bediener: Benutzername, Anzeigename, Rolle (siehe <a href="#roles">Kapitel 4</a>), Zonen und letzte Anmeldung.</p>
   <ul>
     <li><span class="ui">Neuer Bediener</span> — Benutzername, Name, Rolle und optional Zonen wählen. Bleibt das Passwort leer, wird ein temporäres erzeugt und einmal angezeigt: Geben Sie es der Person, die es bei der ersten Anmeldung ändern muss.</li>
@@ -710,14 +721,14 @@
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="audit">23 · Protokoll</h2>
-  <figure><img src="shots/audit.png"><figcaption><b>Abbildung 36</b> — Jede Änderung und jeder Befehl, mit Bediener und Ergebnis.</figcaption></figure>
+  <figure><img src="shots/audit.png"><figcaption><b>Abbildung 37</b> — Jede Änderung und jeder Befehl, mit Bediener und Ergebnis.</figcaption></figure>
   <p>Das Protokoll jeder Änderung in der Anwendung und jedes an die Controller gesendeten Befehls: Datum und Uhrzeit, Bediener (oder <i>system</i> für automatische Vorgänge), Aktion (z. B. <code>open-door</code>, <code>put-card</code>, <code>sync-cards</code>, <code>login</code>), Ziel, Ergebnis und Details. Filtern Sie nach Aktion, um Fragen wie "Wer hat gestern die Tür zum Hinterbüro geöffnet?" zu beantworten.</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="system">24 · System</h2>
-  <figure><img src="shots/system.png"><figcaption><b>Abbildung 37</b> — Informationen zum Server.</figcaption></figure>
+  <figure><img src="shots/system.png"><figcaption><b>Abbildung 38</b> — Informationen zum Server.</figcaption></figure>
   <ul>
     <li><b>Server</b> — Version, Hostname, Laufzeit, Netzwerkschnittstellen und Datenmenge (Controller, Personen, Karten, Ereignisse).</li>
     <li><b>Kommunikation mit den Controllern</b> — die Netzwerkeinstellungen des Servers: lokale Adresse, Broadcast für die Suche, Empfangsport der Ereignisse und der <b>programmierte Listener</b>, also die Adresse, an die die Controller ihre Ereignisse senden. Ist er nicht gesetzt, erscheint eine Warnung: Ereignisse kommen dann nur mit dem regelmäßigen Download, nicht in Echtzeit.</li>
@@ -726,14 +737,14 @@
   </ul>
 
   <h2 id="password">25 · Passwort ändern</h2>
-  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Abbildung 38</b> — Das eigene Passwort ändern.</figcaption></figure>
+  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Abbildung 39</b> — Das eigene Passwort ändern.</figcaption></figure>
   <p>Über das Schlüsselsymbol in der Kopfzeile. Geben Sie das aktuelle Passwort und zweimal das neue ein (mindestens 8 Zeichen). Ihre anderen offenen Sitzungen werden beendet. Ist das Passwort von <code>admin</code> durch die Servervariable <code>ADMIN_PASSWORD</code> festgelegt, erklärt die Seite, dass es nur dort geändert werden kann.</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Ihr Konto</span>
   <h2 id="twofactor">26 · Zwei-Faktor-Authentifizierung</h2>
-  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Abbildung 39</b> — Aktivieren der Zwei-Faktor-Authentifizierung: den QR-Code mit einer Authenticator-App scannen.</figcaption></figure>
+  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Abbildung 40</b> — Aktivieren der Zwei-Faktor-Authentifizierung: den QR-Code mit einer Authenticator-App scannen.</figcaption></figure>
   <p>Neben dem Passwort verlangt die Anmeldung einen 6-stelligen Code einer Authenticator-App auf Ihrem Telefon (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password…). Jeder Bediener aktiviert sie über das <b>Schildsymbol</b> in der Kopfzeile (grün, wenn aktiv):</p>
   <ol>
     <li><span class="ui">Aktivieren</span> und das Passwort bestätigen.</li>
@@ -751,7 +762,7 @@
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="rules">27 · Regeln</h2>
-  <figure><img src="shots/rules.png"><figcaption><b>Abbildung 40</b> — Automatisierungsregeln.</figcaption></figure>
+  <figure><img src="shots/rules.png"><figcaption><b>Abbildung 41</b> — Automatisierungsregeln.</figcaption></figure>
   <p>Eine Regel sagt, <b>wenn</b> etwas passiert und <b>nur falls</b> bestimmte Bedingungen zutreffen, <b>dann</b> etwas zu tun ist. Zum Beispiel: eine verweigerte Karte am Haupteingang nach 20:00 → Alarmbenachrichtigung; die Lagertür länger als 5 Minuten offen → Warnung.</p>
   <ul>
     <li><b>Wenn</b> — ein beliebiges Ereignis (Zutritt erlaubt oder verweigert, Türereignis, Alarm, Tür geöffnet oder geschlossen, Controller offline oder wieder online, ungewöhnliche Uhrzeit, wiederholte verweigerte Versuche, Gäste-Link, Kennzeichen) oder <b>Tür länger offen als</b> eine Zahl an Sekunden (benötigt den Türkontakt).</li>
@@ -762,29 +773,29 @@
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="notifications">28 · Benachrichtigungen</h2>
-  <figure><img src="shots/notifications.png"><figcaption><b>Abbildung 41</b> — Benachrichtigungskanäle.</figcaption></figure>
+  <figure><img src="shots/notifications.png"><figcaption><b>Abbildung 42</b> — Benachrichtigungskanäle.</figcaption></figure>
   <p>Nachrichten über <b>Telegram</b>, per <b>E-Mail</b> oder an <b>ntfy</b> und <b>Gotify</b> (Push-Server, die auf Ihrem eigenen NAS laufen können). Jeder Kanal hat die Ereignisse, die eine Nachricht senden, einen optionalen Türfilter, die Sprache und den optionalen <b>Tagesbericht</b> (wer gekommen ist, verweigerte Zutritte, Alarme und Auffälligkeiten der letzten 24 Stunden). Auf Telegram können Nachrichten zu einer Tür eine Schaltfläche <b>Tür öffnen</b> tragen, nutzbar nur von den im Kanal eingetragenen Telegram-Benutzern und für 15 Minuten. <span class="ui">Test senden</span> prüft den Kanal sofort. Einrichtung jedes Typs: <code>docs/NOTIFICATIONS.md</code>.</p>
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="webhooks">29 · Webhooks</h2>
-  <figure><img src="shots/webhooks.png"><figcaption><b>Abbildung 42</b> — Ausgehende Webhooks.</figcaption></figure>
+  <figure><img src="shots/webhooks.png"><figcaption><b>Abbildung 43</b> — Ausgehende Webhooks.</figcaption></figure>
   <p>Eine HTTP-<code>POST</code>-Anfrage an andere Systeme (n8n, Node-RED, Make, ein Webhook-Auslöser von Home Assistant, ein eigener Dienst), wenn etwas passiert: die URL, die Ereignisse, ein optionaler Türfilter und zusätzliche Header. Jede Anfrage ist mit dem Geheimnis des Webhooks signiert (<code>X-UHPPOTE-Signature</code>). <span class="ui">Test senden</span> sendet eine Testanfrage; <span class="ui">Zustellungen</span> listet die letzten 100 Anfragen mit Statuscode und Inhalt. Inhalte und Signatur: <code>docs/WEBHOOKS.md</code>.</p>
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="tokens">30 · API-Token</h2>
-  <figure><img src="shots/api-tokens.png"><figcaption><b>Abbildung 43</b> — API-Token für andere Systeme und Skripte.</figcaption></figure>
+  <figure><img src="shots/api-tokens.png"><figcaption><b>Abbildung 44</b> — API-Token für andere Systeme und Skripte.</figcaption></figure>
   <p>Ein Token erlaubt einem anderen System, die API von UHPPOTE Desk ohne Anmeldung eines Bedieners zu nutzen: eine Hausautomation, die das Tor öffnet, ein Skript, das Ereignisse liest, ein Personalsystem, das Personen anlegt. Zugriffsstufen: <b>Nur Lesen</b>, <b>Lesen + Türöffnung</b>, <b>Bediener</b>, <b>Administrator</b>; optional auf einige Zonen oder die öffnenbaren Türen beschränkt und mit Ablaufdatum. Das Token (<code>uhd_…</code>) wird nur einmal angezeigt; deaktivieren oder löschen Sie es, um es zu widerrufen. Alles, was mit einem Token geschieht, steht im Protokoll als <code>token:&lt;Name&gt;</code>. Endpunkte: <code>docs/API-TOKENS.md</code>.</p>
 
   <span class="grp g-adm">Verwaltung</span>
   <h2 id="mobile">31 · Mobile App</h2>
-  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Abbildung 44</b> — Die Mobile App auf einem Telefon.</figcaption></figure>
+  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Abbildung 45</b> — Die Mobile App auf einem Telefon.</figcaption></figure>
   <p>Die Seite <code>/m</code> ist für Telefone gemacht und lässt sich wie eine App auf dem Startbildschirm installieren. Sie zeigt die Türen mit ihrem Live-Zustand, öffnet sie mit einer Bestätigung, listet die letzten Ereignisse und empfängt <b>Push-Benachrichtigungen</b>. Das Telefonsymbol in der Kopfzeile öffnet sie.</p>
   <ul>
     <li><span class="ui">Dieses Gerät merken</span> bei der Anmeldung gibt dem Telefon eine eigene lange Anmeldung: ohne Ablauf mit registriertem Fingerabdruck/Face ID, sonst 30–180 Tage.</li>
     <li>Die Türöffnung wird durch <b>Gedrückthalten der Schaltfläche</b> bestätigt oder, wenn der Administrator es wählt, mit <b>Fingerabdruck/Face ID</b> des Telefons.</li>
     <li>Installation, Fingerabdruck/Face ID und Push-Benachrichtigungen erfordern HTTPS (<code>PUBLIC_URL</code> und einen Reverse Proxy).</li>
   </ul>
-  <figure><img src="shots/mobile-admin.png"><figcaption><b>Abbildung 45</b> — Einstellungen der Mobile App und gemerkte Geräte.</figcaption></figure>
+  <figure><img src="shots/mobile-admin.png"><figcaption><b>Abbildung 46</b> — Einstellungen der Mobile App und gemerkte Geräte.</figcaption></figure>
   <p>Unter <span class="ui">Verwaltung → Mobile App</span> wählen Administratoren die Öffnungsbestätigung und die Anmeldedauer und sehen jedes gemerkte Gerät (Bediener, letzte Nutzung, Fingerabdruck/Face ID, Push), um es zu widerrufen. Details: <code>docs/MOBILE.md</code>.</p>
 
   <h2 id="homeassistant">32 · Home Assistant</h2>

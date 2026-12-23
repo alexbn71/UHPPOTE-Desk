@@ -7,6 +7,7 @@ import {
   controllerInputSchema,
   controllerSettingsSchema,
   doorInputSchema,
+  importApplySchema,
   idParam,
   ipv4Schema,
   setIpSchema,
@@ -17,7 +18,8 @@ import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
 import { canOperateController } from '../auth/zones.js'
 import { relyingParty } from './mobile.js'
 import type { AppContext } from '../context.js'
-import { requestErrorText } from '../util/lang.js'
+import { requestErrorText, requestLanguage } from '../util/lang.js'
+import { readVendorDb, VendorDbError } from '../services/vendorDb.js'
 import type { ControllerRecord } from '../db/repos.js'
 import { localDateTime } from '../util/time.js'
 
@@ -292,6 +294,54 @@ export function registerControllerRoutes(app: FastifyInstance, ctx: AppContext):
       client.openDoor(t, door.door),
     )
     return { ok: true }
+  })
+
+  // --- import of a controller already in use ---------------------------------------
+
+  /** Cards on the controller vs cards UHPPOTE Desk would send: suggests the import of a controller already in use. */
+  app.get('/controllers/:id/import/check', admin, async (req) => {
+    const { id } = idParam.parse(req.params)
+    ctx.gateway.controller(id)
+    return ctx.controllerImport.check(req.user, id)
+  })
+
+  /**
+   * Reads the controller (read-only) and, with a multipart `file`, the original software's database (.mdb):
+   * returns the preview of the import, kept for 30 minutes.
+   */
+  app.post('/controllers/:id/import/preview', admin, async (req) => {
+    const { id } = idParam.parse(req.params)
+    ctx.gateway.controller(id)
+    let vendor: Parameters<typeof ctx.controllerImport.preview>[2] = null
+    if (req.isMultipart()) {
+      const file = await req.file({ limits: { fileSize: 256 * 1024 * 1024 } })
+      if (file) {
+        const buf = await file.toBuffer()
+        try {
+          vendor = { name: file.filename, db: await readVendorDb(buf) }
+        } catch (err) {
+          if (err instanceof VendorDbError) throw new HttpError(400, err.code)
+          throw err
+        }
+      }
+    }
+    return ctx.controllerImport.preview(req.user, id, vendor, requestLanguage(req))
+  })
+
+  /** Saves the previewed import; then compares database and controller (0 differences = aligned). */
+  app.post('/controllers/:id/import/apply', admin, async (req) => {
+    const { id } = idParam.parse(req.params)
+    ctx.gateway.controller(id)
+    const result = ctx.controllerImport.apply(req.user, id, importApplySchema.parse(req.body))
+    ctx.mqtt?.refresh()
+    let differences: number | null = null
+    try {
+      const d = await ctx.sync.diff(req.user, id)
+      differences = d.toAdd.length + d.toUpdate.length + d.toDelete.length
+    } catch {
+      // controller not reachable now: the operator can compare later
+    }
+    return { ...result, differences }
   })
 
   // --- synchronisation -------------------------------------------------------

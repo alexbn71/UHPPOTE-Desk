@@ -230,6 +230,7 @@
     <li>la usan <b>varios operadores a la vez</b>, cada uno con un rol (administrador, operador, solo lectura) y, si hace falta, limitado a algunas zonas del edificio;</li>
     <li>guarda personas, tarjetas y permisos en su propia <b>base de datos</b> y envía automáticamente cada cambio a los controladores;</li>
     <li>recibe pasos y alarmas <b>en tiempo real</b>, conserva el <b>historial</b> completo de eventos y calcula la <b>asistencia</b> (horas trabajadas, retrasos, ausencias);</li>
+    <li>puede <b>importar</b> las tarjetas, los permisos y las franjas horarias de los controladores ya usados con el software original, con los nombres de su base de datos;</li>
     <li>está disponible en <b>inglés, italiano, español, francés y alemán</b>; cada usuario elige su idioma.</li>
   </ul>
 
@@ -365,7 +366,7 @@
   <p>Tras varias contraseñas erróneas, la cuenta se bloquea unos minutos. Las sesiones caducan tras algunas horas de uso (12 por defecto).</p>
   <h3>Primera configuración — pasos</h3>
   <ol class="steps">
-    <li><b>Controladores</b> → <span class="ui">Buscar en la red</span>: encuentre los controladores, añádalos y póngales nombre (<a href="#controllers">capítulo 17</a>). Si un controlador tiene una IP de fábrica fuera de su red, cámbiela desde su página.</li>
+    <li><b>Controladores</b> → <span class="ui">Buscar en la red</span>: encuentre los controladores, añádalos y póngales nombre (<a href="#controllers">capítulo 17</a>). Si un controlador tiene una IP de fábrica fuera de su red, cámbiela desde su página. Si se usaban con el software original, empiece por la pestaña <span class="ui">Importar</span> de cada controlador (véase <a href="#import">Si viene del software original</a>).</li>
     <li><b>Puertas</b>: dé a cada puerta un nombre claro, compruebe modo y tiempo de apertura e indique los lectores para la asistencia (<a href="#doors">capítulo 18</a>).</li>
     <li><b>Franjas horarias</b>: cree las ventanas horarias necesarias, por ejemplo "Horario de oficina" (<a href="#profiles">capítulo 19</a>). Los permisos válidos "siempre" no la necesitan.</li>
     <li><b>Departamentos y zonas</b>: cree la organización de la empresa y, si quiere, las zonas del edificio (<a href="#structure">capítulo 15</a>).</li>
@@ -571,10 +572,20 @@
     <li>Guarde: el controlador aparece en línea en pocos segundos. La aplicación lo programa para que le envíe sus eventos, sincroniza su reloj y descarga sus eventos almacenados.</li>
   </ol>
   <p>Un controlador también puede añadirse a mano con su número de serie. La búsqueda solo funciona si el servidor está en el mismo segmento de red que los controladores; con Docker, el contenedor debe usar la red "host".</p>
-  <div class="box tip"><b>¿Controlador ya en uso?</b><p>Si el controlador ya contiene tarjetas (por ejemplo del software original) y la base de datos de la aplicación no tiene ninguna, al añadirlo no se borra nada. Importe primero las personas y luego use <a href="#sync">Sincronización → Comparar</a> para ver las diferencias antes de alinear.</p></div>
+  <h3 id="import">Si viene del software original: Importar</h3>
+  <p>Un controlador usado con el software original ya contiene las tarjetas con sus permisos. Cuando tiene tarjetas y UHPPOTE Desk no tiene ninguna para él, su página muestra un aviso a los administradores. Añadir el controlador no borra nada, pero una sincronización completa borraría esas tarjetas, porque la referencia es la base de datos de UHPPOTE Desk. Impórtelas primero desde la pestaña <span class="ui">Importar</span> de la página del controlador (solo administradores):</p>
+  <ol class="steps">
+    <li>Si lo desea, adjunte la base de datos del software original: el archivo de Access, normalmente <code>iCCard3000.mdb</code> en la carpeta del software original. Cierre antes el software original o adjunte una copia del archivo. Sin el archivo, las personas reciben como nombre el número de la tarjeta.</li>
+    <li>Haga clic en <span class="ui">Leer el controlador</span>. UHPPOTE Desk lee cada tarjeta (número, puertas con su franja horaria, PIN, validez), las franjas horarias y el modo y el tiempo de apertura de cada puerta. No se escribe nada en el controlador.</li>
+    <li>Revise la vista previa: las tarjetas y cómo se asoció cada una a una persona, las franjas horarias, las puertas y los avisos. Elija si renombrar las puertas con los nombres del archivo (activado por defecto) y si importar también las personas del archivo que no están en este controlador (sin permisos en él; útil cuando importa varios controladores).</li>
+    <li>Haga clic en <span class="ui">Importar</span>. Todo se guarda en un solo paso y UHPPOTE Desk y el controlador quedan alineados: el resultado indica cuántas diferencias quedan (las muestra <a href="#sync">Sincronización → Comparar</a>). Cada importación queda en el registro de operaciones (<code>import-controller</code>).</li>
+  </ol>
+  <figure><img src="shots/controller-import.png"><figcaption><b>Figura 25</b> — Vista previa de la importación: cada tarjeta del controlador con la persona a la que va, horarios y puertas.</figcaption></figure>
+  <p><b>Cómo se asocian las tarjetas.</b> Una tarjeta que ya está en UHPPOTE Desk sigue con su persona, que recibe los permisos leídos del controlador; el nombre y los datos no cambian. Una tarjeta que está en el archivo se convierte en una persona con el nombre, el código de empleado y el departamento del software original, o pasa a la persona que ya tiene ese código de empleado en UHPPOTE Desk (por ejemplo tras una importación CSV). Cualquier otra tarjeta se convierte en una persona con el número de la tarjeta como nombre, para renombrarla más tarde. Las personas nuevas toman el PIN y la validez del controlador. Las franjas horarias que faltan en UHPPOTE Desk se crean (con los nombres del archivo, si se adjuntó); si ya existe una franja con el mismo número pero con otro contenido, se mantiene la de UHPPOTE Desk, se indica en la vista previa y se enviará al controlador en la siguiente sincronización.</p>
+  <p>Con varios controladores, impórtelos de uno en uno: las personas ya importadas se reconocen por la tarjeta o por el código de empleado. El archivo se lee en memoria en el servidor y no se guarda (hasta 256 MB; no hacen falta ni Access ni drivers). <b>No se importan:</b> los ajustes de asistencia y turnos, los fichajes del archivo (UHPPOTE Desk descarga por sí mismo los eventos guardados en el controlador), los operadores del software original y las opciones del controlador (enclavamiento, antipassback y las demás se quedan como están configuradas en UHPPOTE Desk). Una guía paso a paso para toda una instalación está en <code>docs/MIGRATION.md</code>.</p>
 
   <h3>Página del controlador — Diagnóstico</h3>
-  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figura 25</b> — Diagnóstico: todo leído en directo del controlador.</figcaption></figure>
+  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figura 26</b> — Diagnóstico: todo leído en directo del controlador.</figcaption></figure>
   <p>Leído directamente del controlador: número de serie, IP, puerta de enlace, MAC, versión y fecha del firmware, hora del controlador, número de tarjetas almacenadas, último evento, marcador de descarga, destino de eventos (adónde envía el controlador sus eventos), antipassback y error del sistema. La tabla <b>Puertas</b> muestra modo, retardo de apertura, sensor y relé de cada puerta, tal como están guardados en el controlador.</p>
   <ul>
     <li><span class="ui">Volver a leer del controlador</span> actualiza los datos.</li>
@@ -583,7 +594,7 @@
   </ul>
 
   <h3>Red y configuración</h3>
-  <figure><img src="shots/controller-network.png"><figcaption><b>Figura 26</b> — Configuración en la aplicación, IP del controlador y destino de los eventos.</figcaption></figure>
+  <figure><img src="shots/controller-network.png"><figcaption><b>Figura 27</b> — Configuración en la aplicación, IP del controlador y destino de los eventos.</figcaption></figure>
   <ul>
     <li><b>Configuración en la aplicación</b> — cómo llega la aplicación al controlador: número de serie, nombre, IP y puerto (IP vacía = broadcast), transporte, zona y <b>Activado</b> (un controlador desactivado no se supervisa ni se sincroniza). <span class="ui">Quitar</span> elimina el controlador y su historial de la base de datos, sin modificar el controlador.</li>
     <li><b>Dirección IP del controlador</b> — cambia IP, máscara y puerta de enlace guardadas <b>en el controlador</b>. Sirve para pasar un controlador nuevo de su dirección de fábrica a su red. La orden se envía por broadcast, así que funciona aunque la dirección actual no sea accesible; después la aplicación comprueba la nueva dirección.</li>
@@ -592,7 +603,7 @@
   <div class="box warn"><b>Atención</b><p>Una dirección IP, máscara o puerta de enlace erróneas dejan el controlador inaccesible. Entonces solo podrá reconfigurarse desde un ordenador en el mismo segmento de red, con una búsqueda en la red.</p></div>
 
   <h3>Ajustes avanzados</h3>
-  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figura 27</b> — Reglas de acceso, teclados y primera tarjeta.</figcaption></figure>
+  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figura 28</b> — Reglas de acceso, teclados y primera tarjeta.</figcaption></figure>
   <p>Ajustes que valen para todo el controlador. Se guardan en la base de datos y se envían al controlador con <span class="ui">Guardar y enviar al controlador</span>.</p>
   <ul>
     <li><b>Enclavamiento</b> — las puertas de un grupo no pueden estar abiertas a la vez (esclusas, por ejemplo puertas 1 y 2): una puerta solo se abre cuando las demás de su grupo están cerradas. Requiere sensores de puerta.</li>
@@ -606,7 +617,7 @@
   </ul>
 
   <h3>Placa de expansión</h3>
-  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figura 28</b> — Placa de expansión de alarmas: cuatro salidas y la entrada de incendio.</figcaption></figure>
+  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figura 29</b> — Placa de expansión de alarmas: cuatro salidas y la entrada de incendio.</figcaption></figure>
   <p>La placa de expansión de alarmas UHPPOTE <b>UT0311-01A</b> (vendida también como ACM-EC05) añade al controlador cuatro relés de alarma y una entrada de incendio: se puede encender una sirena, una luz de aviso o enviar una señal a una central antirrobo o contra incendios cuando pasa algo en las puertas. La configuración está en la pestaña <span class="ui">Placa de expansión</span>; <span class="ui">Guardar y enviar al controlador</span> la escribe y luego la relee del controlador para comprobarla (el mensaje dice <i>verificada</i> cuando el controlador guarda exactamente lo enviado); la sincronización completa la vuelve a escribir.</p>
   <ul>
     <li><span class="ui">Placa de expansión conectada</span> — la configuración solo se escribe en el controlador si está activada, así que los controladores sin placa nunca se tocan.</li>
@@ -629,14 +640,14 @@
   <div class="box warn"><b>Protocolo reconstruido</b><p>Las órdenes de la placa de expansión no forman parte del protocolo público del controlador: se reconstruyeron a partir del software del fabricante. Se han verificado en un UT0311-L04 (firmware v9.f8) con una placa UT0311-01A conectada: apertura forzada, puerta abierta demasiado tiempo, tarjeta no válida, entrada de incendio y salidas que siguen una señal conmutan los relés, y el estado de las salidas se lee correctamente. Aún sin verificar: el código de coacción, el origen <b>alarma antirrobo</b> y las entradas A1–A3. Una configuración hecha con el software del fabricante se sustituye al siguiente guardado: si quiere conservarla, léala antes y cópiela en el formulario. Antes de quitar la placa, desactive las salidas y guarde.</p></div>
 
   <h3>Mantenimiento</h3>
-  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figura 29</b> — Historial de sincronizaciones y restablecimiento de fábrica.</figcaption></figure>
+  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figura 30</b> — Historial de sincronizaciones y restablecimiento de fábrica.</figcaption></figure>
   <p>El <b>historial de sincronizaciones</b> lista las sincronizaciones de este controlador, con operador, resultado y resumen. El <b>restablecimiento de fábrica</b> borra los ajustes de red, el destino de eventos, las tarjetas y los eventos del controlador. Las tarjetas almacenadas se guardan antes en un archivo de la carpeta de copias del servidor; para confirmar se escribe el número de serie. Tras un restablecimiento hay que volver a configurar el controlador (IP, luego sincronización).</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-cfg">Configuración</span>
   <h2 id="doors">18 · Puertas</h2>
-  <figure><img src="shots/doors.png"><figcaption><b>Figura 30</b> — Las puertas de todos los controladores.</figcaption></figure>
+  <figure><img src="shots/doors.png"><figcaption><b>Figura 31</b> — Las puertas de todos los controladores.</figcaption></figure>
   <p>Cada puerta de cada controlador con nombre, modo, tiempo de apertura, estado en directo e indicación de asistencia. Desde aquí se puede abrir en remoto. Al editar una puerta puede cambiar:</p>
   <ul>
     <li><b>Nombre</b> — usado en toda la aplicación (panel, eventos, permisos).</li>
@@ -650,7 +661,7 @@
 
   <span class="grp g-cfg">Configuración</span>
   <h2 id="profiles">19 · Franjas horarias</h2>
-  <figure><img src="shots/time-profiles.png"><figcaption><b>Figura 31</b> — Franjas horarias.</figcaption></figure>
+  <figure><img src="shots/time-profiles.png"><figcaption><b>Figura 32</b> — Franjas horarias.</figcaption></figure>
   <p>Una franja horaria indica <b>cuándo</b> es válido un permiso. Cada franja tiene:</p>
   <ul>
     <li>un <b>ID</b> del 2 al 254 (el número guardado en el controlador) y un nombre;</li>
@@ -659,7 +670,7 @@
     <li>hasta tres <b>intervalos horarios</b>, por ejemplo 08:00–12:30 y 13:30–18:00;</li>
     <li>opcionalmente una <b>franja enlazada</b>: si un paso no cae en esta franja, se comprueba también la enlazada. Enlazar es la forma de combinar horarios distintos en días distintos.</li>
   </ul>
-  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figura 32</b> — Edición de una franja: "Saturday morning" está enlazada con "Office hours".</figcaption></figure>
+  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figura 33</b> — Edición de una franja: "Saturday morning" está enlazada con "Office hours".</figcaption></figure>
   <p>Al guardar una franja, todas las franjas se reenvían a cada controlador. Una franja usada por algún permiso no se puede eliminar.</p>
   <div class="box tip"><b>Ejemplo</b><p>"Horario de oficina" (2) = lun–vie 07:30–19:00; "Sábado por la mañana" (4) = sáb 08:00–12:30, enlazada con la 2. Un permiso con la franja 4 permite el acceso en días laborables en horario de oficina <i>y</i> el sábado por la mañana.</p></div>
 </section>
@@ -667,7 +678,7 @@
 <section class="page chapter">
   <span class="grp g-cfg">Configuración</span>
   <h2 id="tasks">20 · Tareas programadas</h2>
-  <figure><img src="shots/tasks.png"><figcaption><b>Figura 33</b> — Tareas programadas ejecutadas por los controladores.</figcaption></figure>
+  <figure><img src="shots/tasks.png"><figcaption><b>Figura 34</b> — Tareas programadas ejecutadas por los controladores.</figcaption></figure>
   <p>Acciones que un controlador ejecuta <b>por sí mismo</b> a una hora determinada, los días elegidos y dentro de un periodo de validez — por ejemplo la puerta del almacén <i>normalmente abierta</i> a las 07:00 y de nuevo <i>controlada</i> a las 18:00. Cada tarea tiene controlador, puertas, acción, hora de inicio, días, validez y un interruptor Activa. Una tarea puede actuar sobre <b>varias puertas</b> del mismo controlador (<i>Todas las puertas</i> las selecciona todas): es una sola fila, que se modifica o elimina una sola vez, y el controlador recibe una entrada por puerta. Acciones disponibles:</p>
   <table>
     <thead><tr><th>Acción</th><th>Efecto desde la hora de inicio</th></tr></thead>
@@ -681,7 +692,7 @@
 
   <span class="grp g-cfg">Configuración</span>
   <h2 id="sync">21 · Sincronización</h2>
-  <figure><img src="shots/sync.png"><figcaption><b>Figura 34</b> — Comparación de la base de datos con un controlador.</figcaption></figure>
+  <figure><img src="shots/sync.png"><figcaption><b>Figura 35</b> — Comparación de la base de datos con un controlador.</figcaption></figure>
   <p>Cada cambio se envía a los controladores en el momento en que se hace. Si en ese momento un controlador no estaba accesible (apagado, fallo de red), se alinea aquí. La página lista los controladores con su estado y estas órdenes:</p>
   <ul>
     <li><span class="ui">Comparar</span> — lee todas las tarjetas del controlador y muestra las diferencias: tarjetas que añadir, que actualizar (permisos, validez, PIN) y que retirar (presentes en el controlador pero no en la base de datos). No cambia nada.</li>
@@ -697,7 +708,7 @@
 
   <span class="grp g-adm">Administración</span>
   <h2 id="operators">22 · Operadores</h2>
-  <figure><img src="shots/operators.png"><figcaption><b>Figura 35</b> — Los operadores de la aplicación.</figcaption></figure>
+  <figure><img src="shots/operators.png"><figcaption><b>Figura 36</b> — Los operadores de la aplicación.</figcaption></figure>
   <p>Las cuentas que pueden iniciar sesión en la aplicación. Para cada operador: nombre de usuario, nombre visible, rol (véase <a href="#roles">capítulo 4</a>), zonas y último acceso.</p>
   <ul>
     <li><span class="ui">Nuevo operador</span> — elija nombre de usuario, nombre, rol y, si quiere, zonas. Si deja la contraseña vacía, se genera una temporal que se muestra una vez: désela a la persona, que deberá cambiarla en el primer inicio de sesión.</li>
@@ -710,14 +721,14 @@
 
   <span class="grp g-adm">Administración</span>
   <h2 id="audit">23 · Registro de operaciones</h2>
-  <figure><img src="shots/audit.png"><figcaption><b>Figura 36</b> — Cada cambio y cada orden, con operador y resultado.</figcaption></figure>
+  <figure><img src="shots/audit.png"><figcaption><b>Figura 37</b> — Cada cambio y cada orden, con operador y resultado.</figcaption></figure>
   <p>El registro de cada cambio hecho en la aplicación y de cada orden enviada a los controladores: fecha y hora, operador (o <i>system</i> para las operaciones automáticas), acción (por ejemplo <code>open-door</code>, <code>put-card</code>, <code>sync-cards</code>, <code>login</code>), objeto, resultado y detalles. Filtre por acción para responder a preguntas como "¿quién abrió ayer la puerta de la oficina trasera?".</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Administración</span>
   <h2 id="system">24 · Sistema</h2>
-  <figure><img src="shots/system.png"><figcaption><b>Figura 37</b> — Información del servidor.</figcaption></figure>
+  <figure><img src="shots/system.png"><figcaption><b>Figura 38</b> — Información del servidor.</figcaption></figure>
   <ul>
     <li><b>Servidor</b> — versión, nombre de equipo, tiempo en marcha, interfaces de red y volumen de datos (controladores, personas, tarjetas, eventos).</li>
     <li><b>Comunicación con los controladores</b> — los ajustes de red del servidor: dirección local, broadcast de búsqueda, puerto de recepción de eventos y <b>destino programado</b>, es decir la dirección a la que los controladores envían sus eventos. Si no está definido aparece un aviso: los eventos solo llegan con la descarga periódica, no en tiempo real.</li>
@@ -726,14 +737,14 @@
   </ul>
 
   <h2 id="password">25 · Cambiar contraseña</h2>
-  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figura 38</b> — Cambiar la propia contraseña.</figcaption></figure>
+  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figura 39</b> — Cambiar la propia contraseña.</figcaption></figure>
   <p>Desde el icono de llave de la cabecera. Escriba la contraseña actual y dos veces la nueva (al menos 8 caracteres). Sus otras sesiones abiertas se cierran. Si la contraseña de <code>admin</code> la fija la variable <code>ADMIN_PASSWORD</code> del servidor, la página explica que solo se puede cambiar allí.</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Su cuenta</span>
   <h2 id="twofactor">26 · Autenticación en dos pasos</h2>
-  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figura 39</b> — Activar la autenticación en dos pasos: escanee el código QR con una app de autenticación.</figcaption></figure>
+  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figura 40</b> — Activar la autenticación en dos pasos: escanee el código QR con una app de autenticación.</figcaption></figure>
   <p>Además de la contraseña, el inicio de sesión pide un código de 6 dígitos de una app de autenticación del teléfono (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password…). Cada operador la activa desde el <b>icono de escudo</b> de la cabecera (verde cuando está activa):</p>
   <ol>
     <li><span class="ui">Activar</span> y confirme su contraseña.</li>
@@ -751,7 +762,7 @@
 
   <span class="grp g-adm">Administración</span>
   <h2 id="rules">27 · Reglas</h2>
-  <figure><img src="shots/rules.png"><figcaption><b>Figura 40</b> — Reglas de automatización.</figcaption></figure>
+  <figure><img src="shots/rules.png"><figcaption><b>Figura 41</b> — Reglas de automatización.</figcaption></figure>
   <p>Una regla dice <b>cuándo</b> pasa algo, <b>solo si</b> se cumplen ciertas condiciones, <b>entonces</b> hacer algo. Por ejemplo: una tarjeta denegada en la entrada principal después de las 20:00 → notificación de alarma; la puerta del almacén abierta más de 5 minutos → aviso.</p>
   <ul>
     <li><b>Cuándo</b> — cualquier evento (acceso permitido o denegado, evento de puerta, alarma, puerta abierta o cerrada, controlador desconectado o de nuevo en línea, horario inusual, intentos denegados repetidos, enlace de invitado, matrícula) o <b>puerta abierta más de</b> un número de segundos (requiere el sensor de puerta).</li>
@@ -762,29 +773,29 @@
 
   <span class="grp g-adm">Administración</span>
   <h2 id="notifications">28 · Notificaciones</h2>
-  <figure><img src="shots/notifications.png"><figcaption><b>Figura 41</b> — Canales de notificación.</figcaption></figure>
+  <figure><img src="shots/notifications.png"><figcaption><b>Figura 42</b> — Canales de notificación.</figcaption></figure>
   <p>Mensajes por <b>Telegram</b>, por <b>correo</b>, o a <b>ntfy</b> y <b>Gotify</b> (servidores push que pueden funcionar en su propio NAS). Cada canal tiene los eventos que envían un mensaje, un filtro opcional de puertas, el idioma y el <b>informe diario</b> opcional (quién entró, accesos denegados, alarmas y anomalías de las últimas 24 horas). En Telegram, los mensajes sobre una puerta pueden llevar un botón <b>Abrir puerta</b>, que solo pueden usar los usuarios de Telegram indicados en el canal y durante 15 minutos. <span class="ui">Enviar prueba</span> comprueba el canal en el momento. Configuración de cada tipo: <code>docs/NOTIFICATIONS.md</code>.</p>
 
   <span class="grp g-adm">Administración</span>
   <h2 id="webhooks">29 · Webhooks</h2>
-  <figure><img src="shots/webhooks.png"><figcaption><b>Figura 42</b> — Webhooks salientes.</figcaption></figure>
+  <figure><img src="shots/webhooks.png"><figcaption><b>Figura 43</b> — Webhooks salientes.</figcaption></figure>
   <p>Una petición HTTP <code>POST</code> a otros sistemas (n8n, Node-RED, Make, un disparador webhook de Home Assistant, su propio servicio) cuando pasa algo: la URL, los eventos, un filtro opcional de puertas y cabeceras adicionales. Cada petición se firma con el secreto del webhook (<code>X-UHPPOTE-Signature</code>). <span class="ui">Enviar prueba</span> envía una petición de prueba; <span class="ui">Envíos</span> lista las últimas 100 peticiones con código de estado y contenido. Contenidos y firma: <code>docs/WEBHOOKS.md</code>.</p>
 
   <span class="grp g-adm">Administración</span>
   <h2 id="tokens">30 · Tokens de API</h2>
-  <figure><img src="shots/api-tokens.png"><figcaption><b>Figura 43</b> — Tokens de API para otros sistemas y scripts.</figcaption></figure>
+  <figure><img src="shots/api-tokens.png"><figcaption><b>Figura 44</b> — Tokens de API para otros sistemas y scripts.</figcaption></figure>
   <p>Un token permite a otro sistema usar la API de UHPPOTE Desk sin el inicio de sesión de un operador: una domótica que abre la cancela, un script que lee eventos, un sistema de RR. HH. que crea personas. Niveles de acceso: <b>solo lectura</b>, <b>lectura + apertura de puertas</b>, <b>operador</b>, <b>administrador</b>; opcionalmente limitado a algunas zonas o a las puertas que puede abrir, y con fecha de caducidad. El token (<code>uhd_…</code>) solo se muestra una vez; desactívelo o elimínelo para revocarlo. Todo lo hecho con un token queda en el registro como <code>token:&lt;nombre&gt;</code>. Endpoints: <code>docs/API-TOKENS.md</code>.</p>
 
   <span class="grp g-adm">Administración</span>
   <h2 id="mobile">31 · App móvil</h2>
-  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figura 44</b> — La app móvil en un teléfono.</figcaption></figure>
+  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figura 45</b> — La app móvil en un teléfono.</figcaption></figure>
   <p>La página <code>/m</code> está hecha para teléfonos y se puede instalar en la pantalla de inicio como una app. Muestra las puertas con su estado en directo, las abre con una confirmación, lista los últimos eventos y recibe <b>notificaciones push</b>. El icono del teléfono de la cabecera la abre.</p>
   <ul>
     <li><span class="ui">Recordar este dispositivo</span> al iniciar sesión da al teléfono una sesión larga propia: sin caducidad con huella/Face ID registrados, si no 30–180 días.</li>
     <li>La apertura de una puerta se confirma <b>manteniendo pulsado el botón</b> o, si el administrador lo elige, con la <b>huella/Face ID</b> del teléfono.</li>
     <li>La instalación, la huella/Face ID y las notificaciones push requieren HTTPS (<code>PUBLIC_URL</code> y un proxy inverso).</li>
   </ul>
-  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figura 45</b> — Ajustes de la app móvil y dispositivos recordados.</figcaption></figure>
+  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figura 46</b> — Ajustes de la app móvil y dispositivos recordados.</figcaption></figure>
   <p>En <span class="ui">Administración → App móvil</span> los administradores eligen la confirmación de apertura y la duración de la sesión, y ven cada dispositivo recordado (operador, último uso, huella/Face ID, push) para revocarlo. Detalles: <code>docs/MOBILE.md</code>.</p>
 
   <h2 id="homeassistant">32 · Home Assistant</h2>

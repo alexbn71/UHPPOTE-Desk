@@ -5,6 +5,27 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+- **Import from controllers used with the original software.** New *Import* tab on the controller page
+  (administrators): *Read controller* reads every card (permissions with time profile, PIN, validity), the time
+  profiles and the mode and opening time of each door, without writing anything to the controller. A preview shows
+  how each card was matched before *Import* saves everything in one step; afterwards UHPPOTE Desk and the controller
+  are aligned. Every import is in the audit log (`import-controller`). See [docs/MIGRATION.md](docs/MIGRATION.md).
+  Tested with the simulated controller and a real `iCCard3000.mdb`; not yet against a physical controller.
+- The database of the original software (`iCCard3000.mdb`, optional) gives names: cards become people with the name,
+  employee number and department of the original software (or the person already in UHPPOTE Desk with that card or
+  employee number), doors and time profiles get their names; cards not in the file become `Card <number>`. The file
+  is read in memory and not stored; it can also add the people who are not on the controller, for sites with several
+  controllers.
+- A notice on the controller page when a controller already has cards and UHPPOTE Desk has none for it, since a full
+  synchronisation would delete them.
+
+### Changed
+- New server dependency [mdb-reader](https://github.com/andipaetzold/mdb-reader) (MIT) to read Access files in pure
+  JavaScript (no Access or drivers). The upload limit of the import route is 256 MB.
+
 ## [1.2.10] - 2026-12-22
 
 ### Changed

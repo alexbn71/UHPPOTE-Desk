@@ -810,6 +810,11 @@ await page.getByText(t('expansion.readAligned')).waitFor({ timeout: 10_000 })
 await shot('controller-expansion', { maxHeight: 1600 })
 await page.getByRole('tab', { name: t('controllerDetail.tabMaintenance') }).click()
 await shot('controller-maintenance', { maxHeight: 1600 })
+// import preview only: the import itself is not applied
+await page.getByRole('tab', { name: t('controllerDetail.tabImport') }).click()
+await page.getByRole('button', { name: t('controllerImport.read') }).click()
+await page.getByRole('button', { name: t('controllerImport.import'), exact: true }).waitFor({ timeout: 10_000 })
+await shot('controller-import', { maxHeight: 1100 })
 
 await go('/doors', t('doors.title'))
 await shot('doors', { maxHeight: 480 })

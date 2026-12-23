@@ -25,7 +25,7 @@ import { IconAlertTriangle, IconClock, IconDownload, IconRefresh, IconTrash } fr
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ControllerDto, ControllerSettings, ExpansionVerificationDto } from '@uhppote-desk/shared'
 import { ANTIPASSBACK_MODES, FIRST_CARD_MODES, INTERLOCK_MODES } from '@uhppote-desk/shared'
 import { ControllerStatusBadge, PageHeader, WeekdaysInput } from '../components/common'
@@ -35,6 +35,7 @@ import { useCodes } from '../lib/codes'
 import { fmtDate, fmtDateTime } from '../lib/format'
 import { useLive } from '../lib/live'
 import { ControllerFormFields, controllerBody, type ControllerForm } from './Controllers'
+import { ControllerImportPanel, ImportNotice } from './ControllerImport'
 import { ControllerOptionsCard } from './ControllerOptions'
 import { ExpansionBoardPanel } from './ExpansionBoard'
 
@@ -768,6 +769,14 @@ export function ControllerDetailPage() {
   const cid = Number(id)
   const { can } = useAuth()
   const live = useLive()
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<string | null>(() =>
+    searchParams.get('tab') === 'import' && can('admin') ? 'import' : 'diagnostics',
+  )
+  const tabParam = searchParams.get('tab')
+  useEffect(() => {
+    if (tabParam === 'import') setTab('import')
+  }, [tabParam])
   const controller = useQuery({
     queryKey: ['controller', cid],
     queryFn: () => api.get<ControllerDto>(`/controllers/${cid}`),
@@ -786,13 +795,17 @@ export function ControllerDetailPage() {
           </>
         }
       />
-      <Tabs defaultValue="diagnostics" keepMounted={false}>
+      {can('admin') && tab !== 'import' && (
+        <ImportNotice id={c.id} enabled={c.enabled} onImport={() => setTab('import')} />
+      )}
+      <Tabs value={tab} onChange={setTab} keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="diagnostics">{t('controllerDetail.tabDiagnostics')}</Tabs.Tab>
           {can('admin') && <Tabs.Tab value="network">{t('controllerDetail.tabNetwork')}</Tabs.Tab>}
           <Tabs.Tab value="advanced">{t('controllerDetail.tabAdvanced')}</Tabs.Tab>
           <Tabs.Tab value="expansion">{t('controllerDetail.tabExpansion')}</Tabs.Tab>
           {can('admin') && <Tabs.Tab value="maintenance">{t('controllerDetail.tabMaintenance')}</Tabs.Tab>}
+          {can('admin') && <Tabs.Tab value="import">{t('controllerDetail.tabImport')}</Tabs.Tab>}
         </Tabs.List>
         <Tabs.Panel value="diagnostics">
           <Diagnostics id={cid} enabled={c.enabled} />
@@ -808,6 +821,9 @@ export function ControllerDetailPage() {
         </Tabs.Panel>
         <Tabs.Panel value="maintenance">
           <Maintenance c={c} />
+        </Tabs.Panel>
+        <Tabs.Panel value="import">
+          <ControllerImportPanel id={cid} />
         </Tabs.Panel>
       </Tabs>
     </>

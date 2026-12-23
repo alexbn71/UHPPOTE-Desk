@@ -4,6 +4,8 @@
 
 Web application (Node.js + React) to manage **UHPPOTE UT0311-L0x** access controllers (in particular the 4-door UT0311-L04), replacing the Windows "Access Control" software (N3000).
 
+> **Coming from the original software?** Add your controllers and open their **Import** tab: UHPPOTE Desk reads the cards, permissions, time profiles and door settings from each controller and, with the database of the original software (`iCCard3000.mdb`, optional), gives every card the name, employee number and department of its person. A preview shows everything before it is saved, and nothing has to be typed again — see [docs/MIGRATION.md](docs/MIGRATION.md).
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
   <img src="docs/screenshots/dashboard.png" alt="UHPPOTE Desk dashboard: controller and door states, today's swipes and activity charts">
@@ -28,7 +30,7 @@ UHPPOTE Desk is an independent project and is not affiliated with uhppoted or wi
 
 ## Features
 
-Controller discovery and configuration, people/cards/permissions with automatic synchronisation, time profiles, scheduled tasks, interlock, anti-passback, keypads and door passcodes, first card, remote door opening, live monitor with photos, event history, attendance (shifts, holidays, leave, manual punches, reports), operators with roles and an audit log.
+Controller discovery and configuration, **import from controllers already used with the original software** ([docs/MIGRATION.md](docs/MIGRATION.md)), people/cards/permissions with automatic synchronisation, time profiles, scheduled tasks, interlock, anti-passback, keypads and door passcodes, first card, remote door opening, live monitor with photos, event history, attendance (shifts, holidays, leave, manual punches, reports), operators with roles and an audit log.
 
 **Home Assistant** integration over MQTT with automatic discovery: door, lock and controller states, access events for automations, and *Open* buttons — see [docs/HOME-ASSISTANT.md](docs/HOME-ASSISTANT.md).
 

@@ -230,6 +230,7 @@
     <li>est utilisée par <b>plusieurs opérateurs en même temps</b>, chacun avec un rôle (administrateur, opérateur, lecture seule) et, si besoin, limité à certaines zones du bâtiment ;</li>
     <li>conserve personnes, badges et autorisations dans sa propre <b>base de données</b> et envoie automatiquement chaque modification aux contrôleurs ;</li>
     <li>reçoit les passages et les alarmes <b>en temps réel</b>, garde l'<b>historique</b> complet des événements et calcule les <b>présences</b> (heures travaillées, retards, absences) ;</li>
+    <li>peut <b>importer</b> les badges, les autorisations et les plages horaires des contrôleurs déjà utilisés avec le logiciel d'origine, avec les noms de sa base de données ;</li>
     <li>est disponible en <b>anglais, italien, espagnol, français et allemand</b> ; chaque utilisateur choisit sa langue.</li>
   </ul>
 
@@ -365,7 +366,7 @@
   <p>Après plusieurs mots de passe erronés, le compte est bloqué quelques minutes. Les sessions expirent après quelques heures d'utilisation (12 par défaut).</p>
   <h3>Première configuration — étapes</h3>
   <ol class="steps">
-    <li><b>Contrôleurs</b> → <span class="ui">Rechercher sur le réseau</span> : trouvez les contrôleurs, ajoutez-les et nommez-les (<a href="#controllers">chapitre 17</a>). Si un contrôleur a une adresse IP d'usine hors de votre réseau, changez-la depuis sa page.</li>
+    <li><b>Contrôleurs</b> → <span class="ui">Rechercher sur le réseau</span> : trouvez les contrôleurs, ajoutez-les et nommez-les (<a href="#controllers">chapitre 17</a>). Si un contrôleur a une adresse IP d'usine hors de votre réseau, changez-la depuis sa page. S'ils étaient utilisés avec le logiciel d'origine, commencez par l'onglet <span class="ui">Importer</span> de chaque contrôleur (voir <a href="#import">Si vous venez du logiciel d'origine</a>).</li>
     <li><b>Portes</b> : donnez à chaque porte un nom parlant, vérifiez mode et temps d'ouverture et indiquez les lecteurs à utiliser pour les présences (<a href="#doors">chapitre 18</a>).</li>
     <li><b>Plages horaires</b> : créez les fenêtres horaires nécessaires, par exemple "Heures de bureau" (<a href="#profiles">chapitre 19</a>). Les autorisations valables "toujours" n'en ont pas besoin.</li>
     <li><b>Services et zones</b> : créez l'organisation de l'entreprise et, si vous le souhaitez, les zones du bâtiment (<a href="#structure">chapitre 15</a>).</li>
@@ -571,10 +572,20 @@
     <li>Enregistrez : le contrôleur apparaît en ligne en quelques secondes. L'application le programme pour qu'il lui envoie ses événements, synchronise son horloge et télécharge ses événements stockés.</li>
   </ol>
   <p>Un contrôleur peut aussi être ajouté manuellement avec son numéro de série. La recherche ne fonctionne que si le serveur est sur le même segment réseau que les contrôleurs ; avec Docker, le conteneur doit utiliser le réseau "host".</p>
-  <div class="box tip"><b>Contrôleur déjà utilisé ?</b><p>Si le contrôleur contient déjà des badges (par exemple du logiciel d'origine) et que la base de l'application n'en a pas, rien n'est supprimé à l'ajout. Importez d'abord les personnes, puis utilisez <a href="#sync">Synchronisation → Comparer</a> pour voir les différences avant d'aligner.</p></div>
+  <h3 id="import">Si vous venez du logiciel d'origine : Importer</h3>
+  <p>Un contrôleur utilisé avec le logiciel d'origine contient déjà les badges et leurs autorisations. Quand il a des badges et qu'UHPPOTE Desk n'en a aucun pour lui, sa page affiche un avis aux administrateurs. Ajouter le contrôleur ne supprime rien, mais une synchronisation complète supprimerait ces badges, car la référence est la base de données d'UHPPOTE Desk. Importez-les d'abord depuis l'onglet <span class="ui">Importer</span> de la page du contrôleur (administrateurs uniquement) :</p>
+  <ol class="steps">
+    <li>Si vous le souhaitez, joignez la base de données du logiciel d'origine : le fichier Access, en général <code>iCCard3000.mdb</code> dans le dossier du logiciel d'origine. Fermez d'abord le logiciel d'origine, ou joignez une copie du fichier. Sans le fichier, les personnes reçoivent comme nom le numéro du badge.</li>
+    <li>Cliquez sur <span class="ui">Lire le contrôleur</span>. UHPPOTE Desk lit chaque badge (numéro, portes avec leur plage horaire, PIN, validité), les plages horaires ainsi que le mode et le temps d'ouverture de chaque porte. Rien n'est écrit sur le contrôleur.</li>
+    <li>Vérifiez l'aperçu : les badges et la façon dont chacun a été associé à une personne, les plages horaires, les portes et les éventuels avertissements. Choisissez s'il faut renommer les portes avec les noms du fichier (activé par défaut) et s'il faut aussi importer les personnes du fichier qui ne sont pas sur ce contrôleur (sans autorisations sur celui-ci ; utile quand vous importez plusieurs contrôleurs).</li>
+    <li>Cliquez sur <span class="ui">Importer</span>. Tout est enregistré en une seule étape, et UHPPOTE Desk et le contrôleur sont alignés : le résultat indique combien de différences restent (<a href="#sync">Synchronisation → Comparer</a> les affiche). Chaque importation figure dans le journal d'audit (<code>import-controller</code>).</li>
+  </ol>
+  <figure><img src="shots/controller-import.png"><figcaption><b>Figure 25</b> — Aperçu de l'importation : chaque badge du contrôleur avec la personne à qui il va, plages horaires et portes.</figcaption></figure>
+  <p><b>Comment les badges sont associés.</b> Un badge déjà présent dans UHPPOTE Desk reste à sa personne, qui reçoit les autorisations lues sur le contrôleur ; le nom et les données ne changent pas. Un badge présent dans le fichier devient une personne avec le nom, le matricule et le service du logiciel d'origine, ou va à la personne qui a déjà ce matricule dans UHPPOTE Desk (par exemple après une importation CSV). Tout autre badge devient une personne ayant pour nom le numéro du badge, à renommer plus tard. Les nouvelles personnes reprennent le PIN et la validité du contrôleur. Les plages horaires absentes d'UHPPOTE Desk sont créées (avec les noms du fichier, s'il est joint) ; si une plage de même numéro existe déjà avec un contenu différent, celle d'UHPPOTE Desk est conservée, signalée dans l'aperçu et envoyée au contrôleur à la prochaine synchronisation.</p>
+  <p>Avec plusieurs contrôleurs, importez-les un par un : les personnes déjà importées sont reconnues par leur badge ou leur matricule. Le fichier est lu en mémoire sur le serveur et n'est pas conservé (jusqu'à 256 Mo ; ni Access ni pilotes ne sont nécessaires). <b>Ne sont pas importés :</b> les réglages de présences et d'horaires, les pointages du fichier (UHPPOTE Desk télécharge lui-même les événements enregistrés dans le contrôleur), les opérateurs du logiciel d'origine et les options du contrôleur (interverrouillage, anti-passback et les autres restent tels que réglés dans UHPPOTE Desk). Un guide pas à pas pour tout un site se trouve dans <code>docs/MIGRATION.md</code>.</p>
 
   <h3>Page du contrôleur — Diagnostic</h3>
-  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figure 25</b> — Diagnostic : tout est lu en direct depuis le contrôleur.</figcaption></figure>
+  <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figure 26</b> — Diagnostic : tout est lu en direct depuis le contrôleur.</figcaption></figure>
   <p>Lus directement depuis le contrôleur : numéro de série, IP, passerelle, MAC, version et date du firmware, heure du contrôleur, nombre de badges stockés, dernier événement, signet de téléchargement, destination des événements (où le contrôleur envoie ses événements), anti-passback et erreur système. Le tableau <b>Portes</b> montre mode, délai d'ouverture, capteur et relais de chaque porte, tels qu'enregistrés dans le contrôleur.</p>
   <ul>
     <li><span class="ui">Relire depuis le contrôleur</span> rafraîchit les données.</li>
@@ -583,7 +594,7 @@
   </ul>
 
   <h3>Réseau et configuration</h3>
-  <figure><img src="shots/controller-network.png"><figcaption><b>Figure 26</b> — Configuration dans l'application, IP du contrôleur et destination des événements.</figcaption></figure>
+  <figure><img src="shots/controller-network.png"><figcaption><b>Figure 27</b> — Configuration dans l'application, IP du contrôleur et destination des événements.</figcaption></figure>
   <ul>
     <li><b>Configuration dans l'application</b> — comment l'application joint le contrôleur : numéro de série, nom, IP et port (IP vide = broadcast), transport, zone et <b>Activé</b> (un contrôleur désactivé n'est ni surveillé ni synchronisé). <span class="ui">Retirer</span> supprime le contrôleur et son historique de la base, sans modifier le contrôleur.</li>
     <li><b>Adresse IP du contrôleur</b> — modifie l'IP, le masque et la passerelle enregistrés <b>dans le contrôleur</b>. Elle sert à passer un nouveau contrôleur de son adresse d'usine à votre réseau. La commande est envoyée en broadcast, donc elle fonctionne même si l'adresse actuelle est injoignable ; ensuite l'application vérifie la nouvelle adresse.</li>
@@ -592,7 +603,7 @@
   <div class="box warn"><b>Attention</b><p>Une adresse IP, un masque ou une passerelle erronés rendent le contrôleur injoignable. Il ne pourra alors être reconfiguré que depuis un ordinateur sur le même segment réseau, par une recherche sur le réseau.</p></div>
 
   <h3>Réglages avancés</h3>
-  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figure 27</b> — Règles d'accès, claviers et premier badge.</figcaption></figure>
+  <figure><img src="shots/controller-advanced.png"><figcaption><b>Figure 28</b> — Règles d'accès, claviers et premier badge.</figcaption></figure>
   <p>Réglages valables pour tout le contrôleur. Ils sont enregistrés dans la base et envoyés au contrôleur avec <span class="ui">Enregistrer et envoyer au contrôleur</span>.</p>
   <ul>
     <li><b>Interverrouillage</b> — les portes d'un groupe ne peuvent pas être ouvertes en même temps (sas, par exemple portes 1 et 2) : une porte ne s'ouvre que lorsque les autres de son groupe sont fermées. Nécessite des capteurs de porte.</li>
@@ -606,7 +617,7 @@
   </ul>
 
   <h3>Carte d'extension</h3>
-  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figure 28</b> — Carte d'extension d'alarme : quatre sorties et l'entrée incendie.</figcaption></figure>
+  <figure><img src="shots/controller-expansion.png"><figcaption><b>Figure 29</b> — Carte d'extension d'alarme : quatre sorties et l'entrée incendie.</figcaption></figure>
   <p>La carte d'extension d'alarme UHPPOTE <b>UT0311-01A</b> (vendue aussi sous le nom ACM-EC05) ajoute au contrôleur quatre relais d'alarme et une entrée incendie : on peut allumer une sirène, un voyant ou envoyer un signal à une centrale anti-intrusion ou incendie quand il se passe quelque chose aux portes. La configuration est dans l'onglet <span class="ui">Carte d'extension</span> ; <span class="ui">Enregistrer et envoyer au contrôleur</span> l'écrit puis la relit depuis le contrôleur pour la vérifier (le message indique <i>vérifiée</i> quand le contrôleur enregistre exactement ce qui a été envoyé) ; la synchronisation complète la réécrit.</p>
   <ul>
     <li><span class="ui">Carte d'extension connectée</span> — la configuration n'est écrite dans le contrôleur que si cette option est activée : les contrôleurs sans carte ne sont jamais touchés.</li>
@@ -629,14 +640,14 @@
   <div class="box warn"><b>Protocole reconstitué</b><p>Les commandes de la carte d'extension ne font pas partie du protocole public du contrôleur : elles ont été reconstituées à partir du logiciel du fabricant. Elles ont été vérifiées sur un UT0311-L04 (firmware v9.f8) avec une carte UT0311-01A connectée : ouverture forcée, porte ouverte trop longtemps, badge non valide, entrée incendie et sorties qui suivent un signal font commuter les relais, et l'état des sorties est lu correctement. Pas encore vérifiés : le code sous contrainte, la source <b>alarme anti-intrusion</b> et les entrées A1–A3. Une configuration faite avec le logiciel du fabricant est remplacée au prochain enregistrement : si vous voulez la garder, lisez-la d'abord et copiez-la dans le formulaire. Avant de retirer la carte, désactivez les sorties et enregistrez.</p></div>
 
   <h3>Maintenance</h3>
-  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figure 29</b> — Historique des synchronisations et réinitialisation d'usine.</figcaption></figure>
+  <figure><img src="shots/controller-maintenance.png"><figcaption><b>Figure 30</b> — Historique des synchronisations et réinitialisation d'usine.</figcaption></figure>
   <p>L'<b>historique des synchronisations</b> liste les synchronisations de ce contrôleur, avec opérateur, résultat et résumé. La <b>réinitialisation d'usine</b> efface les réglages réseau, la destination des événements, les badges et les événements du contrôleur. Les badges stockés sont d'abord enregistrés dans un fichier du dossier de sauvegarde du serveur ; pour confirmer, saisissez le numéro de série. Après une réinitialisation, le contrôleur doit être reconfiguré (IP, puis synchronisation).</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-cfg">Configuration</span>
   <h2 id="doors">18 · Portes</h2>
-  <figure><img src="shots/doors.png"><figcaption><b>Figure 30</b> — Les portes de tous les contrôleurs.</figcaption></figure>
+  <figure><img src="shots/doors.png"><figcaption><b>Figure 31</b> — Les portes de tous les contrôleurs.</figcaption></figure>
   <p>Chaque porte de chaque contrôleur avec nom, mode, temps d'ouverture, état en direct et indication des présences. On peut l'ouvrir à distance d'ici. En modifiant une porte, vous changez :</p>
   <ul>
     <li><b>Nom</b> — utilisé partout dans l'application (tableau de bord, événements, autorisations).</li>
@@ -650,7 +661,7 @@
 
   <span class="grp g-cfg">Configuration</span>
   <h2 id="profiles">19 · Plages horaires</h2>
-  <figure><img src="shots/time-profiles.png"><figcaption><b>Figure 31</b> — Plages horaires.</figcaption></figure>
+  <figure><img src="shots/time-profiles.png"><figcaption><b>Figure 32</b> — Plages horaires.</figcaption></figure>
   <p>Une plage horaire indique <b>quand</b> une autorisation est valable. Chaque plage a :</p>
   <ul>
     <li>un <b>ID</b> de 2 à 254 (le numéro enregistré dans le contrôleur) et un nom ;</li>
@@ -659,7 +670,7 @@
     <li>jusqu'à trois <b>intervalles horaires</b>, par exemple 08:00–12:30 et 13:30–18:00 ;</li>
     <li>éventuellement une <b>plage liée</b> : si un passage ne tombe pas dans cette plage, la plage liée est vérifiée aussi. La liaison permet de combiner des horaires différents selon les jours.</li>
   </ul>
-  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figure 32</b> — Modification d'une plage : "Saturday morning" est liée à "Office hours".</figcaption></figure>
+  <figure class="narrow"><img src="shots/time-profile-edit.png"><figcaption><b>Figure 33</b> — Modification d'une plage : "Saturday morning" est liée à "Office hours".</figcaption></figure>
   <p>À l'enregistrement d'une plage, toutes les plages sont renvoyées à chaque contrôleur. Une plage utilisée par une autorisation ne peut pas être supprimée.</p>
   <div class="box tip"><b>Exemple</b><p>"Heures de bureau" (2) = lun–ven 07:30–19:00 ; "Samedi matin" (4) = sam 08:00–12:30, liée à 2. Une autorisation avec la plage 4 permet l'accès les jours ouvrés aux heures de bureau <i>et</i> le samedi matin.</p></div>
 </section>
@@ -667,7 +678,7 @@
 <section class="page chapter">
   <span class="grp g-cfg">Configuration</span>
   <h2 id="tasks">20 · Tâches planifiées</h2>
-  <figure><img src="shots/tasks.png"><figcaption><b>Figure 33</b> — Tâches planifiées exécutées par les contrôleurs.</figcaption></figure>
+  <figure><img src="shots/tasks.png"><figcaption><b>Figure 34</b> — Tâches planifiées exécutées par les contrôleurs.</figcaption></figure>
   <p>Des actions qu'un contrôleur exécute <b>de lui-même</b> à une heure donnée, les jours choisis et dans une période de validité — par exemple la porte de l'entrepôt <i>normalement ouverte</i> à 07:00 et de nouveau <i>contrôlée</i> à 18:00. Chaque tâche a contrôleur, portes, action, heure de début, jours, validité et un interrupteur Active. Une tâche peut agir sur <b>plusieurs portes</b> du même contrôleur (<i>Toutes les portes</i> les sélectionne toutes) : c'est une seule ligne, modifiée ou supprimée une seule fois, et le contrôleur reçoit une entrée par porte. Actions disponibles :</p>
   <table>
     <thead><tr><th>Action</th><th>Effet à partir de l'heure de début</th></tr></thead>
@@ -681,7 +692,7 @@
 
   <span class="grp g-cfg">Configuration</span>
   <h2 id="sync">21 · Synchronisation</h2>
-  <figure><img src="shots/sync.png"><figcaption><b>Figure 34</b> — Comparaison de la base avec un contrôleur.</figcaption></figure>
+  <figure><img src="shots/sync.png"><figcaption><b>Figure 35</b> — Comparaison de la base avec un contrôleur.</figcaption></figure>
   <p>Chaque modification est envoyée aux contrôleurs au moment où elle est faite. Si un contrôleur était injoignable à ce moment (éteint, panne réseau), on l'aligne ici. La page liste les contrôleurs avec leur état et ces commandes :</p>
   <ul>
     <li><span class="ui">Comparer</span> — lit tous les badges du contrôleur et montre les différences : badges à ajouter, à mettre à jour (autorisations, validité, PIN) et à retirer (présents dans le contrôleur mais pas dans la base). Rien n'est modifié.</li>
@@ -697,7 +708,7 @@
 
   <span class="grp g-adm">Administration</span>
   <h2 id="operators">22 · Opérateurs</h2>
-  <figure><img src="shots/operators.png"><figcaption><b>Figure 35</b> — Les opérateurs de l'application.</figcaption></figure>
+  <figure><img src="shots/operators.png"><figcaption><b>Figure 36</b> — Les opérateurs de l'application.</figcaption></figure>
   <p>Les comptes qui peuvent se connecter à l'application. Pour chaque opérateur : nom d'utilisateur, nom affiché, rôle (voir <a href="#roles">chapitre 4</a>), zones et dernière connexion.</p>
   <ul>
     <li><span class="ui">Nouvel opérateur</span> — choisissez nom d'utilisateur, nom, rôle et éventuellement les zones. Si vous laissez le mot de passe vide, un mot de passe temporaire est généré et affiché une fois : donnez-le à la personne, qui devra le changer à la première connexion.</li>
@@ -710,14 +721,14 @@
 
   <span class="grp g-adm">Administration</span>
   <h2 id="audit">23 · Journal d'audit</h2>
-  <figure><img src="shots/audit.png"><figcaption><b>Figure 36</b> — Chaque modification et chaque commande, avec opérateur et résultat.</figcaption></figure>
+  <figure><img src="shots/audit.png"><figcaption><b>Figure 37</b> — Chaque modification et chaque commande, avec opérateur et résultat.</figcaption></figure>
   <p>Le journal de chaque modification faite dans l'application et de chaque commande envoyée aux contrôleurs : date et heure, opérateur (ou <i>system</i> pour les opérations automatiques), action (par exemple <code>open-door</code>, <code>put-card</code>, <code>sync-cards</code>, <code>login</code>), cible, résultat et détails. Filtrez par action pour répondre à des questions comme "qui a ouvert hier la porte du bureau arrière ?".</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Administration</span>
   <h2 id="system">24 · Système</h2>
-  <figure><img src="shots/system.png"><figcaption><b>Figure 37</b> — Informations sur le serveur.</figcaption></figure>
+  <figure><img src="shots/system.png"><figcaption><b>Figure 38</b> — Informations sur le serveur.</figcaption></figure>
   <ul>
     <li><b>Serveur</b> — version, nom d'hôte, durée de fonctionnement, interfaces réseau et volume de données (contrôleurs, personnes, badges, événements).</li>
     <li><b>Communication avec les contrôleurs</b> — les réglages réseau du serveur : adresse locale, broadcast de recherche, port de réception des événements et <b>destination programmée</b>, c'est-à-dire l'adresse à laquelle les contrôleurs envoient leurs événements. Si elle n'est pas définie, un avertissement s'affiche : les événements n'arrivent alors qu'avec le téléchargement périodique, pas en temps réel.</li>
@@ -726,14 +737,14 @@
   </ul>
 
   <h2 id="password">25 · Changer le mot de passe</h2>
-  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figure 38</b> — Changer son mot de passe.</figcaption></figure>
+  <figure class="narrow"><img src="shots/password.png"><figcaption><b>Figure 39</b> — Changer son mot de passe.</figcaption></figure>
   <p>Depuis l'icône clé de l'en-tête. Saisissez le mot de passe actuel et deux fois le nouveau (au moins 8 caractères). Vos autres sessions ouvertes sont fermées. Si le mot de passe de <code>admin</code> est fixé par la variable <code>ADMIN_PASSWORD</code> du serveur, la page explique qu'il ne peut être changé que là.</p>
 </section>
 
 <section class="page chapter">
   <span class="grp g-adm">Votre compte</span>
   <h2 id="twofactor">26 · Authentification à deux facteurs</h2>
-  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figure 39</b> — Activation de l'authentification à deux facteurs : scannez le QR code avec une application d'authentification.</figcaption></figure>
+  <figure class="narrow"><img src="shots/two-factor.png"><figcaption><b>Figure 40</b> — Activation de l'authentification à deux facteurs : scannez le QR code avec une application d'authentification.</figcaption></figure>
   <p>En plus du mot de passe, la connexion demande un code à 6 chiffres d'une application d'authentification sur votre téléphone (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password…). Chaque opérateur l'active depuis l'<b>icône bouclier</b> de l'en-tête (verte quand elle est active) :</p>
   <ol>
     <li><span class="ui">Activer</span> et confirmez votre mot de passe.</li>
@@ -751,7 +762,7 @@
 
   <span class="grp g-adm">Administration</span>
   <h2 id="rules">27 · Règles</h2>
-  <figure><img src="shots/rules.png"><figcaption><b>Figure 40</b> — Règles d'automatisation.</figcaption></figure>
+  <figure><img src="shots/rules.png"><figcaption><b>Figure 41</b> — Règles d'automatisation.</figcaption></figure>
   <p>Une règle dit <b>quand</b> il se passe quelque chose, <b>seulement si</b> certaines conditions sont réunies, <b>alors</b> faire quelque chose. Par exemple : un badge refusé à l'entrée principale après 20:00 → notification d'alarme ; la porte de l'entrepôt ouverte plus de 5 minutes → avertissement.</p>
   <ul>
     <li><b>Quand</b> — un événement quelconque (accès autorisé ou refusé, événement de porte, alarme, porte ouverte ou fermée, contrôleur hors ligne ou de nouveau en ligne, horaire inhabituel, refus répétés, lien invité, plaque) ou <b>porte ouverte plus de</b> un nombre de secondes (nécessite le capteur de porte).</li>
@@ -762,29 +773,29 @@
 
   <span class="grp g-adm">Administration</span>
   <h2 id="notifications">28 · Notifications</h2>
-  <figure><img src="shots/notifications.png"><figcaption><b>Figure 41</b> — Canaux de notification.</figcaption></figure>
+  <figure><img src="shots/notifications.png"><figcaption><b>Figure 42</b> — Canaux de notification.</figcaption></figure>
   <p>Messages sur <b>Telegram</b>, par <b>e-mail</b>, ou vers <b>ntfy</b> et <b>Gotify</b> (serveurs push qui peuvent tourner sur votre propre NAS). Chaque canal a les événements qui envoient un message, un filtre de portes facultatif, la langue et le <b>rapport quotidien</b> facultatif (qui est entré, accès refusés, alarmes et anomalies des dernières 24 heures). Sur Telegram, les messages concernant une porte peuvent porter un bouton <b>Ouvrir la porte</b>, utilisable seulement par les utilisateurs Telegram indiqués dans le canal et pendant 15 minutes. <span class="ui">Envoyer un test</span> vérifie aussitôt le canal. Configuration de chaque type : <code>docs/NOTIFICATIONS.md</code>.</p>
 
   <span class="grp g-adm">Administration</span>
   <h2 id="webhooks">29 · Webhooks</h2>
-  <figure><img src="shots/webhooks.png"><figcaption><b>Figure 42</b> — Webhooks sortants.</figcaption></figure>
+  <figure><img src="shots/webhooks.png"><figcaption><b>Figure 43</b> — Webhooks sortants.</figcaption></figure>
   <p>Une requête HTTP <code>POST</code> vers d'autres systèmes (n8n, Node-RED, Make, un déclencheur webhook de Home Assistant, votre propre service) quand il se passe quelque chose : l'URL, les événements, un filtre de portes facultatif et des en-têtes supplémentaires. Chaque requête est signée avec le secret du webhook (<code>X-UHPPOTE-Signature</code>). <span class="ui">Envoyer un test</span> envoie une requête de test ; <span class="ui">Envois</span> liste les 100 dernières requêtes avec code de statut et contenu. Contenus et signature : <code>docs/WEBHOOKS.md</code>.</p>
 
   <span class="grp g-adm">Administration</span>
   <h2 id="tokens">30 · Jetons API</h2>
-  <figure><img src="shots/api-tokens.png"><figcaption><b>Figure 43</b> — Jetons API pour d'autres systèmes et scripts.</figcaption></figure>
+  <figure><img src="shots/api-tokens.png"><figcaption><b>Figure 44</b> — Jetons API pour d'autres systèmes et scripts.</figcaption></figure>
   <p>Un jeton permet à un autre système d'utiliser l'API de UHPPOTE Desk sans connexion d'un opérateur : une domotique qui ouvre le portail, un script qui lit les événements, un logiciel RH qui crée des personnes. Niveaux d'accès : <b>lecture seule</b>, <b>lecture + ouverture des portes</b>, <b>opérateur</b>, <b>administrateur</b> ; éventuellement limité à certaines zones ou aux portes qu'il peut ouvrir, et avec une date d'expiration. Le jeton (<code>uhd_…</code>) n'est affiché qu'une fois ; désactivez-le ou supprimez-le pour le révoquer. Tout ce qui est fait avec un jeton est dans le journal comme <code>token:&lt;nom&gt;</code>. Points d'accès : <code>docs/API-TOKENS.md</code>.</p>
 
   <span class="grp g-adm">Administration</span>
   <h2 id="mobile">31 · App mobile</h2>
-  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figure 44</b> — L'app mobile sur un téléphone.</figcaption></figure>
+  <figure class="half"><img src="shots/mobile.png"><figcaption><b>Figure 45</b> — L'app mobile sur un téléphone.</figcaption></figure>
   <p>La page <code>/m</code> est faite pour les téléphones et s'installe sur l'écran d'accueil comme une application. Elle montre les portes avec leur état en direct, les ouvre avec une confirmation, liste les derniers événements et reçoit des <b>notifications push</b>. L'icône téléphone de l'en-tête l'ouvre.</p>
   <ul>
     <li><span class="ui">Mémoriser cet appareil</span> à la connexion donne au téléphone sa propre connexion longue : sans expiration avec empreinte/Face ID enregistrés, sinon 30–180 jours.</li>
     <li>L'ouverture d'une porte se confirme en <b>maintenant le bouton</b> ou, si l'administrateur le choisit, avec l'<b>empreinte/Face ID</b> du téléphone.</li>
     <li>Installation, empreinte/Face ID et notifications push nécessitent HTTPS (<code>PUBLIC_URL</code> et un reverse proxy).</li>
   </ul>
-  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figure 45</b> — Réglages de l'app mobile et appareils mémorisés.</figcaption></figure>
+  <figure><img src="shots/mobile-admin.png"><figcaption><b>Figure 46</b> — Réglages de l'app mobile et appareils mémorisés.</figcaption></figure>
   <p>Dans <span class="ui">Administration → App mobile</span>, les administrateurs choisissent la confirmation d'ouverture et la durée de connexion, et voient chaque appareil mémorisé (opérateur, dernière utilisation, empreinte/Face ID, push) pour le révoquer. Détails : <code>docs/MOBILE.md</code>.</p>
 
   <h2 id="homeassistant">32 · Home Assistant</h2>

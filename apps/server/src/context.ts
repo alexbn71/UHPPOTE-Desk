@@ -26,6 +26,7 @@ import { PushService } from './services/push.js'
 import { RuleEngine } from './services/rules.js'
 import { WebhookService } from './services/webhooks.js'
 import { APP_VERSION } from './routes/system.js'
+import { ControllerImportService } from './services/controllerImport.js'
 
 /** All the application dependencies (injectable in tests). */
 export interface AppContext {
@@ -50,6 +51,8 @@ export interface AppContext {
   eventService: EventService
   health: HealthService
   sync: SyncService
+  /** Import of a controller already in use (and of the original software's database). */
+  controllerImport: ControllerImportService
   backup: BackupService
   /** MQTT bridge to Home Assistant; null when MQTT_URL is not set. */
   mqtt: MqttService | null
@@ -91,6 +94,7 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     logger,
   })
   const sync = new SyncService(db, gateway, controllers, people, schedule, logger)
+  const departments = new TreeRepo(db, 'departments')
   const health = new HealthService(gateway, controllers, eventService, {
     intervalSec: config.healthIntervalSec,
     timeSyncThresholdSec: config.timeSyncThresholdSec,
@@ -123,7 +127,7 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     guests,
     plates,
     zones,
-    departments: new TreeRepo(db, 'departments'),
+    departments,
     controllers,
     people,
     schedule,
@@ -133,6 +137,15 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     eventService,
     health,
     sync,
+    controllerImport: new ControllerImportService(db, {
+      gateway,
+      controllers,
+      people,
+      schedule,
+      departments,
+      sync,
+      audit,
+    }),
     backup: new BackupService(db, path.join(config.dataDir, 'backups'), {
       hour: config.backupHour,
       keep: config.backupKeep,

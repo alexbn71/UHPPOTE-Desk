@@ -601,6 +601,85 @@ export type WsMessage =
     }
   | { type: 'rule'; ruleId: number; name: string; severity: RuleSeverity; text: string; at: string }
 
+// ---------------------------------------------------------------------------
+// Import of a controller already in use (cards, permissions, time profiles, doors), optionally
+// matched with the database of the original software (.mdb) for names, departments and door names
+// ---------------------------------------------------------------------------
+
+/** How a card read from the controller is matched to a person. */
+export type ImportMatch =
+  /** the card is already in UHPPOTE Desk: its person gets the permissions read from the controller */
+  | 'existing'
+  /** person with the same employee number already in UHPPOTE Desk (e.g. from a CSV import) */
+  | 'code'
+  /** new person from the original software's database */
+  | 'file'
+  /** new person named after the card, to rename */
+  | 'placeholder'
+
+export interface ImportCardDto {
+  card: number
+  match: ImportMatch
+  /** Person name (existing, from the file, or the placeholder). */
+  name: string
+  code: string
+  department: string | null
+  /** Permission per door 1-4: null = none, 1 = always, 2-254 = time profile. */
+  doors: (number | null)[]
+  pin: number
+  from: string
+  to: string
+}
+
+export interface ImportProfileDto {
+  id: number
+  name: string
+  /** new: created; same: already identical in UHPPOTE Desk; conflict: different in UHPPOTE Desk, kept as it is */
+  status: 'new' | 'same' | 'conflict'
+}
+
+export interface ImportDoorDto {
+  door: number
+  name: string
+  newName: string | null
+  mode: number
+  delay: number
+}
+
+export interface ImportPreviewDto {
+  importId: string
+  controllerId: number
+  /** File given and readable; `fileController` false = the file does not contain this controller. */
+  file: { name: string; people: number; fileController: boolean } | null
+  cards: ImportCardDto[]
+  profiles: ImportProfileDto[]
+  doors: ImportDoorDto[]
+  /** People of the file whose card is not on this controller (imported only on request, without permissions). */
+  others: { code: string; name: string; card: number | null; department: string | null }[]
+  /** Warnings, translatable: code below `controllerImport.warnings.` and params. */
+  warnings: { code: string; params?: Record<string, string | number> }[]
+}
+
+export const importApplySchema = z.object({
+  importId: z.string().min(1),
+  /** Also create the people of the file that are not on this controller. */
+  importOthers: z.boolean().default(false),
+  /** Rename the doors with the names of the original software. */
+  doorNames: z.boolean().default(true),
+})
+
+export interface ImportResultDto {
+  peopleCreated: number
+  peopleMatched: number
+  cards: number
+  permissions: number
+  profiles: number
+  doors: number
+  others: number
+  /** Differences left between UHPPOTE Desk and the controller after the import (0 = aligned; null = not checked, controller not reachable). */
+  differences: number | null
+}
+
 export interface SyncDiffDto {
   controllerId: number
   toAdd: number[]
