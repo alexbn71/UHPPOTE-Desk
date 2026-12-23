@@ -13,7 +13,8 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
   profiles and the mode and opening time of each door, without writing anything to the controller. A preview shows
   how each card was matched before *Import* saves everything in one step; afterwards UHPPOTE Desk and the controller
   are aligned. Every import is in the audit log (`import-controller`). See [docs/MIGRATION.md](docs/MIGRATION.md).
-  Tested with the simulated controller and a real `iCCard3000.mdb`; not yet against a physical controller.
+  Tested with the simulated controller and on a UT0311-L04 (firmware v9.f8) with its real `iCCard3000.mdb`: 10 cards
+  imported, 0 differences afterwards, controller unchanged.
 - The database of the original software (`iCCard3000.mdb`, optional) gives names: cards become people with the name,
   employee number and department of the original software (or the person already in UHPPOTE Desk with that card or
   employee number), doors and time profiles get their names; cards not in the file become `Card <number>`. The file
