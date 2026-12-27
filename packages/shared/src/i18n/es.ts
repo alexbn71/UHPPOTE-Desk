@@ -221,6 +221,8 @@ export const es: Messages = {
     colPerson: 'Persona / tarjeta',
     colOutcome: 'Resultado',
     colReason: 'Motivo',
+    colCamera: 'Cámara',
+    showPhoto: 'Ver la foto',
     colIndex: 'Índice',
     colDirection: 'Dirección',
     cardOnly: 'Tarjeta {{n}}',
@@ -640,6 +642,11 @@ export const es: Messages = {
     colPresence: 'Presentes',
     presenceLabel: 'Presentes',
     presenceHint: 'Cómo cuentan las pasadas en esta puerta para las personas presentes',
+    colCamera: 'Cámara',
+    cameraLabel: 'Cámara (dirección de la foto)',
+    cameraHint:
+      'Dirección de una imagen fija (JPEG): cada pasada de tarjeta, pulsador de salida, apertura remota y puerta forzada recibe una foto. Ej. Frigate http://frigate:5000/api/<cámara>/latest.jpg; usuario y contraseña pueden ir en la dirección (http://usuario:contraseña@…)',
+    cameraTest: 'Probar',
     presence: {
       entry: 'Entrada',
       exit: 'Salida',
@@ -1828,6 +1835,7 @@ export const es: Messages = {
     importFileUnreadable: 'El archivo no es una base de datos Access legible',
     importFileNotVendor: 'El archivo no es una base de datos del software original (falta la tabla t_b_Consumer)',
     importExpired: 'La vista previa ha caducado: vuelve a leer el controlador',
+    cameraTestFailed: 'La cámara no devolvió una imagen ({{detail}})',
     invalidReaderKey: 'Clave de la cámara de matrículas no válida',
     guestNotFound: 'Enlace no válido',
     guestOtherDevice: 'Este enlace ya se usa en otro teléfono',

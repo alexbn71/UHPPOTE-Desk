@@ -15,6 +15,7 @@ import { BackupService } from './services/backup.js'
 import { EventService } from './services/events.js'
 import { GuestService } from './services/guests.js'
 import { PlateService } from './services/plates.js'
+import { EventCameraService } from './services/eventCamera.js'
 import { HealthService } from './services/health.js'
 import { MqttService } from './services/mqtt.js'
 import { SyncService } from './services/sync.js'
@@ -40,6 +41,8 @@ export interface AppContext {
   push: PushService
   guests: GuestService
   plates: PlateService
+  /** Door cameras: photos and plates of the events. */
+  eventCamera: EventCameraService
   zones: TreeRepo
   departments: TreeRepo
   controllers: ControllerRepo
@@ -109,6 +112,13 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     { controllers, schedule, gateway, guests, bus: integrationEvents },
     { photoDir: path.join(config.dataDir, 'plates'), photoDays: config.platePhotoDays ?? 30, logger },
   )
+  const eventCamera = new EventCameraService(
+    db,
+    { controllers, events, hub },
+    { photoDir: path.join(config.dataDir, 'events'), photoDays: config.eventPhotoDays ?? 30, logger },
+  )
+  eventService.enrich = (e) => eventCamera.linkPlate(e)
+  plates.onRecorded = (r) => eventCamera.plateRead(r)
   const ctx: Omit<AppContext, 'ruleEngine'> & { ruleEngine?: RuleEngine } = {
     config,
     db,
@@ -126,6 +136,7 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     tokens: new ApiTokenService(db),
     guests,
     plates,
+    eventCamera,
     zones,
     departments,
     controllers,

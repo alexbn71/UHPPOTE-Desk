@@ -3,6 +3,12 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.4.0
+
+- Door cameras: a photo of every swipe, exit button, remote opening and forced door (any still-image address, e.g.
+  Frigate `latest.jpg`), and the plate read in front of the gate attached to the card swipe; both in the event
+  history and the monitor. Access events have a `plate` field.
+
 ## 1.3.0
 
 - Import from controllers used with the original software: cards, permissions, time profiles and doors read from

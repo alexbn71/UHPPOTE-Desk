@@ -1,6 +1,6 @@
-import { ActionIcon, Badge, Chip, Group, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
-import { IconArrowDownRight, IconArrowUpRight, IconCheck, IconX } from '@tabler/icons-react'
-import type { ReactNode } from 'react'
+import { ActionIcon, Badge, Chip, Group, Image, Modal, Stack, Table, Text, Title, Tooltip } from '@mantine/core'
+import { IconArrowDownRight, IconArrowUpRight, IconCamera, IconCheck, IconX } from '@tabler/icons-react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EventDto } from '@uhppote-desk/shared'
 import { ALARM_REASONS } from '@uhppote-desk/shared'
@@ -107,6 +107,7 @@ export function DirectionIcon({ direction }: { direction: number }) {
 export function EventsTable({ events, showController = true }: { events: EventDto[]; showController?: boolean }) {
   const { t } = useTranslation()
   const codes = useCodes()
+  const [photo, setPhoto] = useState<EventDto | null>(null)
   if (!events.length) {
     return (
       <Text c="dimmed" ta="center" py="lg">
@@ -114,8 +115,11 @@ export function EventsTable({ events, showController = true }: { events: EventDt
       </Text>
     )
   }
+  // the camera column only when there is something to show
+  const camera = events.some((e) => e.hasPhoto || e.plate)
   return (
     <Table.ScrollContainer minWidth={800}>
+      <EventPhotoModal event={photo} onClose={() => setPhoto(null)} />
       <Table striped highlightOnHover verticalSpacing={6}>
         <Table.Thead>
           <Table.Tr>
@@ -126,6 +130,7 @@ export function EventsTable({ events, showController = true }: { events: EventDt
             <Table.Th>{t('events.colPerson')}</Table.Th>
             <Table.Th>{t('events.colOutcome')}</Table.Th>
             <Table.Th>{t('events.colReason')}</Table.Th>
+            {camera && <Table.Th>{t('events.colCamera')}</Table.Th>}
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -161,6 +166,29 @@ export function EventsTable({ events, showController = true }: { events: EventDt
               </Table.Td>
               <Table.Td>{e.type === 1 || e.reason === 44 ? <GrantedBadge granted={e.granted} /> : null}</Table.Td>
               <Table.Td>{codes.reason(e.reason)}</Table.Td>
+              {camera && (
+                <Table.Td>
+                  <Group gap={6} wrap="nowrap">
+                    {e.plate && (
+                      <Badge variant="outline" color="gray" className="mono" radius="sm">
+                        {e.plate}
+                      </Badge>
+                    )}
+                    {e.hasPhoto && (
+                      <Tooltip label={t('events.showPhoto')}>
+                        <ActionIcon
+                          variant="subtle"
+                          size="sm"
+                          aria-label={t('events.showPhoto')}
+                          onClick={() => setPhoto(e)}
+                        >
+                          <IconCamera size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                  </Group>
+                </Table.Td>
+              )}
             </Table.Tr>
           ))}
         </Table.Tbody>
@@ -197,5 +225,26 @@ export function IconButton({
         {children}
       </ActionIcon>
     </Tooltip>
+  )
+}
+
+/** The photo of an event (door camera, or the plate reading linked to it). */
+export function EventPhotoModal({ event, onClose }: { event: EventDto | null; onClose: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <Modal
+      opened={!!event}
+      onClose={onClose}
+      size="xl"
+      title={
+        event
+          ? `${fmtDateTime(event.timestamp)} · ${event.doorName ?? t('common.doorN', { n: event.door })}${
+              event.personName ? ` · ${event.personName}` : ''
+            }${event.plate ? ` · ${event.plate}` : ''}`
+          : ''
+      }
+    >
+      {event && <Image src={`/api/events/${event.id}/photo`} alt={event.plate ?? ''} radius="sm" />}
+    </Modal>
   )
 }

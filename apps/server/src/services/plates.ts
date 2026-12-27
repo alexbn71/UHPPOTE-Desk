@@ -15,6 +15,7 @@ import { HttpError } from '../auth/auth.js'
 import { fromBool, toBool, type Db } from '../db/database.js'
 import type { ControllerRepo, ScheduleRepo, TimeProfileRecord } from '../db/repos.js'
 import type { ControllerGateway } from '../gateway/gateway.js'
+import { fetchSnapshot, maskUrl } from '../util/snapshot.js'
 import { localDate, localDateTime, parseLocal } from '../util/time.js'
 import type { GuestService } from './guests.js'
 import type { IntegrationEvents } from './integrationEvents.js'
@@ -24,8 +25,6 @@ export const READER_KEY_PREFIX = 'uhp_'
 /** Wrong reader keys allowed per address within FAIL_WINDOW_MS. */
 const MAX_FAILURES = 10
 const FAIL_WINDOW_MS = 15 * 60_000
-const SNAPSHOT_TIMEOUT_MS = 4000
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
@@ -217,6 +216,8 @@ export class PlateService {
   now: () => number = Date.now
   private readonly failures = new Map<string, { count: number; since: number }>()
   private cleanupTimer: NodeJS.Timeout | null = null
+  /** A reading was recorded (to link it to the card swipes of its door): set by the context. */
+  onRecorded: ((read: { id: number; doorId: number | null; at: string; plate: string }) => void) | null = null
 
   constructor(
     private readonly db: Db,
@@ -588,6 +589,11 @@ export class PlateService {
     passage.readId = id
     passage.pendingRepeats = 0
     if (photo) this.savePhoto(id, now, photo)
+    try {
+      this.onRecorded?.({ id, doorId: door?.id ?? null, at: now, plate })
+    } catch (err) {
+      this.opts.logger?.warn?.(`plate reading ${id}: ${(err as Error).message}`)
+    }
     // a guest's opening counts towards the maximum openings of the pass and shows in its history
     if (opened && best?.guestPassId) {
       const pass = this.deps.guests.get(best.guestPassId)
@@ -631,12 +637,9 @@ export class PlateService {
   private async snapshot(url: string): Promise<Buffer | null> {
     if (!url || this.opts.photoDays <= 0) return null
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS) })
-      if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) return null
-      const buf = Buffer.from(await res.arrayBuffer())
-      return buf.length > 0 && buf.length <= MAX_PHOTO_BYTES ? buf : null
+      return await fetchSnapshot(url)
     } catch (err) {
-      this.opts.logger?.warn?.(`plate snapshot ${url}: ${(err as Error).message}`)
+      this.opts.logger?.warn?.(`plate snapshot ${maskUrl(url)}: ${(err as Error).message}`)
       return null
     }
   }

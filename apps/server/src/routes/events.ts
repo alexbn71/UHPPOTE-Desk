@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type { WsMessage } from '@uhppote-desk/shared'
-import { eventQuerySchema } from '@uhppote-desk/shared'
-import { requireRole } from '../auth/auth.js'
+import { eventQuerySchema, idParam } from '@uhppote-desk/shared'
+import { HttpError, requireRole } from '../auth/auth.js'
 import type { AppContext } from '../context.js'
 import { toCsv } from '../util/csv.js'
 import { localDateTime } from '../util/time.js'
@@ -18,6 +18,14 @@ export function registerEventRoutes(app: FastifyInstance, ctx: AppContext): void
   app.get('/events', viewer, async (req) => ctx.events.query(filter(req.query)))
 
   app.get('/events/stats', viewer, async () => ctx.events.stats(localDateTime()))
+
+  /** Photo of an event: from the door's camera, or of the plate reading linked to it. */
+  app.get('/events/:id/photo', viewer, async (req, reply) => {
+    const { id } = idParam.parse(req.params)
+    const photo = ctx.eventCamera.photo(id, (readId) => ctx.plates.photo(readId))
+    if (!photo) throw new HttpError(404, 'noPhoto')
+    return reply.header('Content-Type', 'image/jpeg').header('Cache-Control', 'private, max-age=86400').send(photo)
+  })
 
   app.get('/events/export.csv', viewer, async (req, reply) => {
     const { lang: _lang, ...query } = req.query as Record<string, unknown>

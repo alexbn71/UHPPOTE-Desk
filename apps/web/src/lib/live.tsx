@@ -59,6 +59,10 @@ export function LiveProvider({ children, enabled }: { children: ReactNode; enabl
             })
           }
           void qc.invalidateQueries({ queryKey: ['events'] })
+        } else if (msg.type === 'eventUpdate') {
+          // the photo or the plate arrived after the event
+          setState((s) => ({ ...s, events: s.events.map((e) => (e.id === msg.event.id ? msg.event : e)) }))
+          void qc.invalidateQueries({ queryKey: ['events'] })
         } else if (msg.type === 'rule') {
           // automation rule fired: alarms stay on screen until closed
           notifications.show({

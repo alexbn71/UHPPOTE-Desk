@@ -98,6 +98,7 @@ interface DoorRow {
   presence: string
   mode: number
   delay: number
+  camera_url: string
 }
 
 export interface ControllerRecord extends Omit<ControllerDto, 'online' | 'doors'> {
@@ -145,6 +146,7 @@ function mapDoor(r: DoorRow): DoorDto {
     presence: (r.presence ?? 'entry') as DoorDto['presence'],
     mode: r.mode,
     delay: r.delay,
+    hasCamera: !!r.camera_url,
   }
 }
 
@@ -237,6 +239,15 @@ export class ControllerRepo {
   doorByNumber(controllerId: number, door: number): DoorDto | undefined {
     const r = this.db.get<DoorRow>('SELECT * FROM doors WHERE controller_id = ? AND door = ?', [controllerId, door])
     return r && mapDoor(r)
+  }
+
+  /** Address of the door's camera (still image), '' = none. */
+  doorCamera(id: number): string {
+    return this.db.get<{ camera_url: string }>('SELECT camera_url FROM doors WHERE id = ?', [id])?.camera_url ?? ''
+  }
+
+  setDoorCamera(id: number, url: string): boolean {
+    return this.db.run('UPDATE doors SET camera_url = ? WHERE id = ?', [url, id]).changes > 0
   }
 
   updateDoor(id: number, d: Pick<DoorDto, 'name' | 'active' | 'attendance' | 'presence' | 'mode' | 'delay'>): boolean {
@@ -699,11 +710,13 @@ export interface NewEvent {
 
 const EVENT_SELECT = `
   SELECT e.id, e.controller_id, c.name AS controller_name, e.idx, e.type, e.granted, e.door, d.name AS door_name, e.direction,
-         e.card, e.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, e.timestamp, e.reason, e.received_at
+         e.card, e.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, e.timestamp, e.reason, e.received_at,
+         e.photo, e.plate, e.plate_read_id, pr.photo AS plate_photo
   FROM events e
   JOIN controllers c ON c.id = e.controller_id
   LEFT JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door
-  LEFT JOIN people p ON p.id = e.person_id`
+  LEFT JOIN people p ON p.id = e.person_id
+  LEFT JOIN plate_reads pr ON pr.id = e.plate_read_id`
 
 interface EventRow {
   id: number
@@ -721,6 +734,10 @@ interface EventRow {
   timestamp: string | null
   reason: number
   received_at: string
+  photo: string | null
+  plate: string | null
+  plate_read_id: number | null
+  plate_photo: string | null
 }
 
 function mapEvent(r: EventRow): EventDto {
@@ -740,6 +757,9 @@ function mapEvent(r: EventRow): EventDto {
     timestamp: r.timestamp,
     reason: r.reason,
     receivedAt: r.received_at,
+    hasPhoto: r.photo !== null || r.plate_photo !== null,
+    plate: r.plate,
+    plateReadId: r.plate_read_id,
   }
 }
 
@@ -788,6 +808,11 @@ export class EventRepo {
     if (r.changes === 0) return null
     const row = this.db.get<EventRow>(`${EVENT_SELECT} WHERE e.id = ?`, [r.lastInsertRowid])
     return row ? mapEvent(row) : null
+  }
+
+  get(id: number): EventDto | undefined {
+    const row = this.db.get<EventRow>(`${EVENT_SELECT} WHERE e.id = ?`, [id])
+    return row ? mapEvent(row) : undefined
   }
 
   /** Next index of the events numbered by the server (an epoch the controller never uses). */

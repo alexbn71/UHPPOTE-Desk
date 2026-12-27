@@ -6,6 +6,7 @@ import type { ControllerDto } from '@uhppote-desk/shared'
 import {
   controllerInputSchema,
   controllerSettingsSchema,
+  doorCameraSchema,
   doorInputSchema,
   importApplySchema,
   idParam,
@@ -22,6 +23,7 @@ import { requestErrorText, requestLanguage } from '../util/lang.js'
 import { readVendorDb, VendorDbError } from '../services/vendorDb.js'
 import type { ControllerRecord } from '../db/repos.js'
 import { localDateTime } from '../util/time.js'
+import { fetchSnapshot, maskUrl, SnapshotError } from '../util/snapshot.js'
 
 /** Checks that the operator may command the controller (zone restriction, sub-zones included). */
 export function assertZoneAccess(ctx: AppContext, user: SessionUser, c: ControllerRecord): void {
@@ -265,6 +267,36 @@ export function registerControllerRoutes(app: FastifyInstance, ctx: AppContext):
       }
     }
     return { ok: true, pushError }
+  })
+
+  // the camera address may hold a password: administrators only, never in the door list
+  app.get('/doors/:id/camera', admin, async (req) => {
+    const { id } = idParam.parse(req.params)
+    if (!ctx.controllers.door(id)) throw new HttpError(404, 'doorNotFound')
+    return { url: ctx.controllers.doorCamera(id) }
+  })
+
+  app.put('/doors/:id/camera', admin, async (req) => {
+    const { id } = idParam.parse(req.params)
+    const b = doorCameraSchema.parse(req.body)
+    if (!ctx.controllers.door(id)) throw new HttpError(404, 'doorNotFound')
+    ctx.controllers.setDoorCamera(id, b.url)
+    ctx.audit.log(req.user, 'update-door-camera', `door:${id}`, { url: maskUrl(b.url) })
+    return { ok: true }
+  })
+
+  /** A still image from a camera address, to check it before saving it. */
+  app.post('/doors/camera/test', admin, async (req, reply) => {
+    const b = doorCameraSchema.parse(req.body)
+    if (!b.url) throw new HttpError(400, 'cameraTestFailed', { detail: 'no address' })
+    try {
+      const photo = await fetchSnapshot(b.url)
+      return reply.header('Content-Type', 'image/jpeg').header('Cache-Control', 'no-store').send(photo)
+    } catch (err) {
+      throw new HttpError(400, 'cameraTestFailed', {
+        detail: err instanceof SnapshotError ? err.message : (err as Error).message,
+      })
+    }
   })
 
   // open to viewers too: API tokens with the `doors` access level have the viewer role

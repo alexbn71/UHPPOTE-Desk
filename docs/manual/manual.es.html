@@ -398,7 +398,7 @@
   <figure><img src="shots/monitor.png"><figcaption><b>Figura 4</b> — Monitor en directo: el último paso con la foto de la persona y los eventos de la sesión.</figcaption></figure>
   <p>El monitor muestra pasos y alarmas en el momento en que el controlador los envía — el equivalente del "Monitor" del software original, por ejemplo para una recepción.</p>
   <ul>
-    <li><b>Último paso</b>: foto (o iniciales), nombre y tarjeta de la persona, resultado (<span class="yes">PERMITIDO</span> / <span style="color:#d9480f;font-weight:700">DENEGADO</span>), motivo, puerta y sentido (Entrada/Salida), hora. Una tarjeta no registrada se indica como tal.</li>
+    <li><b>Último paso</b>: foto (o iniciales), nombre y tarjeta de la persona, resultado (<span class="yes">PERMITIDO</span> / <span style="color:#d9480f;font-weight:700">DENEGADO</span>), motivo, puerta y sentido (Entrada/Salida), hora. Una tarjeta no registrada se indica como tal. Si la puerta tiene una <a href="#doors">cámara</a>, la foto del evento aparece un momento después del paso, junto con la matrícula leída delante de la cancela (véase <a href="#plates">Matrículas</a>).</li>
     <li><b>Eventos de la sesión</b>: cada evento recibido desde que se abrió la página (hasta los 300 más recientes), primero el más nuevo.</li>
     <li>Filtros arriba: un solo controlador, y <span class="ui">Solo pasos de tarjeta</span> para ocultar eventos de puerta y alarmas.</li>
   </ul>
@@ -417,6 +417,7 @@
     <li><b>Resultado</b> — solo permitidos o solo denegados.</li>
   </ul>
   <p>Cada fila muestra fecha y hora (hora del controlador), controlador, puerta con la flecha del sentido (↘ entrada, ↗ salida), tipo (Tarjeta, Puerta, Alarma), persona o tarjeta, resultado, motivo e índice del evento en la memoria del controlador. <span class="ui">Exportar CSV</span> descarga los eventos filtrados en el idioma actual, listos para Excel.</p>
+  <p>Cuando algún evento de la página tiene foto o matrícula aparece una última columna <span class="ui">Cámara</span> (también en <span class="ui">Últimos eventos</span> del panel): la matrícula leída con el paso de la tarjeta y el icono de la cámara, <span class="ui">Ver la foto</span>, que abre la foto tomada por la cámara de la puerta (véase <a href="#doors">Puertas</a>).</p>
   <div class="box note"><b>De dónde vienen los eventos</b><p>Los eventos llegan en tiempo real desde los controladores y además se descargan automáticamente cada pocos minutos y cada vez que un controlador vuelve a estar accesible, así que el historial está completo incluso tras cortes de red o del servidor. La memoria del controlador es circular: si un controlador queda desconectado tanto tiempo que se llena, los eventos más antiguos se sobrescriben.</p></div>
 
   <h3>Presentes</h3>
@@ -468,6 +469,7 @@
   </ul>
   <figure><img src="shots/plate-cameras.png"><figcaption><b>Figura 13</b> — Cámaras de lectura de matrículas.</figcaption></figure>
   <p>Al crear una cámara, UHPPOTE Desk muestra dos direcciones que contienen la clave secreta de la cámara, para copiar en AgentDVR (lista de matrículas conocidas y "Call URL"): la clave se muestra una sola vez. Las lecturas también se publican como <code>plate.granted</code> / <code>plate.denied</code> para notificaciones, reglas y webhooks; las notificaciones de Telegram y correo incluyen la foto. La configuración paso a paso está en <code>docs/PLATES.md</code>.</p>
+  <p><b>Matrícula en el paso de la tarjeta.</b> Cuando una cámara de matrículas está en la misma puerta que un lector, la matrícula leída desde 30 segundos antes hasta 10 segundos después de un paso de tarjeta se asocia al paso (un vehículo parado delante de la cámara cuenta hasta su última lectura). Se ve en la columna <span class="ui">Cámara</span> del <a href="#events">Historial de eventos</a> y en el <a href="#monitor">Monitor</a>, y es el campo <code>plate</code> de los eventos <code>access.granted</code> / <code>access.denied</code>. Con <span class="ui">Abrir la puerta</span> desactivado la cámara solo registra: la cancela sigue abriéndose solo con la tarjeta, y cada paso lleva la matrícula del vehículo. Si la puerta no tiene cámara propia, el evento muestra la foto de la lectura de la matrícula. AgentDVR solo señala las matrículas que están en su lista.</p>
 </section>
 
 <!-- ===================================================================== PART 3 -->
@@ -656,8 +658,10 @@
     <li><b>Activa</b> — las puertas inactivas (por ejemplo salidas sin usar) se ocultan del panel y de los permisos.</li>
     <li><b>Lector usado para la asistencia</b> — los pasos por este lector se convierten en fichajes.</li>
     <li><b>Presentes</b> — <i>Entrada</i>, <i>Salida</i> o <i>No contada</i>: cómo cuentan los pasos por esta puerta en la página <a href="#events">Presentes</a>.</li>
+    <li><span class="ui">Cámara (dirección de la foto)</span> (administradores) — la dirección de una imagen fija (JPEG) de una cámara que ve la puerta. Cada paso de tarjeta (permitido o denegado), pulsador de salida, apertura remota y apertura forzada recibe entonces una foto, visible en el <a href="#events">Historial de eventos</a> y en el <a href="#monitor">Monitor</a>. <span class="ui">Probar</span> muestra la imagen que devuelve la cámara. Frigate: <code>http://&lt;frigate&gt;:5000/api/&lt;camera&gt;/latest.jpg</code>; AgentDVR: <code>http://&lt;server&gt;:8090/grab.jpg?oid=&lt;id&gt;&amp;size=1920x1080</code>. Usuario y contraseña pueden escribirse en la dirección (<code>http://usuario:contraseña@…</code>, autenticación basic; las cámaras que exigen autenticación digest aún no son compatibles).</li>
   </ul>
-  <p>Modo y tiempo de apertura se envían de inmediato al controlador.</p>
+  <p>Modo y tiempo de apertura se envían de inmediato al controlador. Las puertas con cámara tienen un icono en la columna <span class="ui">Cámara</span>; la dirección solo la ven los administradores, porque puede contener una contraseña (en el <a href="#audit">registro de operaciones</a> queda oculta).</p>
+  <p>La foto se toma en cuanto el evento llega al servidor; los eventos que llegan con más de 60 segundos de retraso (descargados después, controlador sin conexión) no tienen foto, porque mostraría otra cosa. Los eventos de la misma puerta en el mismo segundo comparten una sola foto. Las fotos se conservan 30 días por defecto (<code>EVENT_PHOTO_DAYS</code>, <code>0</code> = sin fotos), los eventos se mantienen; como las fotos de las matrículas, están en la carpeta de datos, no en las copias de seguridad de la base de datos.</p>
 
   <span class="grp g-cfg">Configuración</span>
   <h2 id="profiles">19 · Franjas horarias</h2>

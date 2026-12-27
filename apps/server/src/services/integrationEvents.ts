@@ -137,6 +137,8 @@ export class IntegrationEvents extends EventEmitter<{ event: [IntegrationEvent] 
       reasonCode: e.reason,
       reason: en.reason(e.reason),
       timestamp: e.timestamp,
+      // the plate read at the door just before the swipe (door camera with plate recognition)
+      ...(e.type === 1 && { plate: e.plate }),
       ...(input && { input: `A${input.input}`, open: input.open }),
     }
     this.publish(type, c, door, data, e, null)

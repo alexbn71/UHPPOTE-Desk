@@ -516,4 +516,17 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       UPDATE tasks SET doors = CAST(door AS TEXT);
     `,
   },
+  {
+    id: 14,
+    name: 'door cameras: photos and plates of the events',
+    sql: /* sql */ `
+      -- address of a still image of the door's camera, empty = no camera
+      ALTER TABLE doors ADD COLUMN camera_url TEXT NOT NULL DEFAULT '';
+      -- photo of the event (path under data/events), the plate read at the door around a card swipe
+      ALTER TABLE events ADD COLUMN photo TEXT;
+      ALTER TABLE events ADD COLUMN plate TEXT;
+      ALTER TABLE events ADD COLUMN plate_read_id INTEGER REFERENCES plate_reads(id) ON DELETE SET NULL;
+      CREATE INDEX plate_reads_door ON plate_reads(door_id, at);
+    `,
+  },
 ]

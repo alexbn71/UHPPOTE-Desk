@@ -77,6 +77,7 @@ async function main(): Promise<void> {
   ctx.push.start()
   ctx.backup.start()
   ctx.plates.start()
+  ctx.eventCamera.start()
   const collectTimer = setInterval(() => {
     for (const c of ctx.controllers.list().filter((x) => x.enabled && ctx.hub.state(x.id).online)) {
       ctx.eventService
@@ -95,6 +96,7 @@ async function main(): Promise<void> {
     ctx.health.stop()
     ctx.backup.stop()
     ctx.plates.stop()
+    ctx.eventCamera.stop()
     await ctx.eventService.stopListener()
     await ctx.mqtt?.stop()
     ctx.webhookService.stop()

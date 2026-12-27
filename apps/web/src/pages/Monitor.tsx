@@ -1,4 +1,4 @@
-import { Avatar, Badge, Card, Grid, Group, Select, Stack, Switch, Text, Title } from '@mantine/core'
+import { Avatar, Badge, Card, Grid, Group, Image, Select, Stack, Switch, Text, Title } from '@mantine/core'
 import { IconUser } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -75,7 +75,15 @@ export function MonitorPage() {
                 <Group gap="xs">
                   <Badge variant="light">{last.doorName ?? t('common.doorN', { n: last.door })}</Badge>
                   <Badge variant="outline">{codes.direction(last.direction)}</Badge>
+                  {last.plate && (
+                    <Badge variant="outline" color="gray" className="mono" radius="sm">
+                      {last.plate}
+                    </Badge>
+                  )}
                 </Group>
+                {last.hasPhoto && (
+                  <Image src={`/api/events/${last.id}/photo`} alt={last.plate ?? ''} radius="sm" mt="xs" />
+                )}
                 <Text size="sm" className="mono">
                   {fmtDateTime(last.timestamp)}
                 </Text>

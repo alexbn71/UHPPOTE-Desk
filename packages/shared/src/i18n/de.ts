@@ -221,6 +221,8 @@ export const de: Messages = {
     colPerson: 'Person / Karte',
     colOutcome: 'Ergebnis',
     colReason: 'Grund',
+    colCamera: 'Kamera',
+    showPhoto: 'Foto anzeigen',
     colIndex: 'Index',
     colDirection: 'Richtung',
     cardOnly: 'Karte {{n}}',
@@ -641,6 +643,11 @@ export const de: Messages = {
     colPresence: 'Anwesende',
     presenceLabel: 'Anwesende',
     presenceHint: 'Wie die Buchungen an dieser Tür für die Anwesenden zählen',
+    colCamera: 'Kamera',
+    cameraLabel: 'Kamera (Fotoadresse)',
+    cameraHint:
+      'Adresse eines Standbilds (JPEG): Jede Kartenbuchung, jeder Austaster, jede Fernöffnung und jede aufgebrochene Tür erhält ein Foto. Z. B. Frigate http://frigate:5000/api/<Kamera>/latest.jpg; Benutzer und Passwort können in der Adresse stehen (http://benutzer:passwort@…)',
+    cameraTest: 'Testen',
     presence: {
       entry: 'Eingang',
       exit: 'Ausgang',
@@ -1843,6 +1850,7 @@ export const de: Messages = {
     importFileUnreadable: 'Die Datei ist keine lesbare Access-Datenbank',
     importFileNotVendor: 'Die Datei ist keine Datenbank der Originalsoftware (Tabelle t_b_Consumer fehlt)',
     importExpired: 'Die Vorschau ist abgelaufen: Lesen Sie den Controller erneut',
+    cameraTestFailed: 'Die Kamera hat kein Bild geliefert ({{detail}})',
     invalidReaderKey: 'Schlüssel der Kennzeichenkamera ungültig',
     guestNotFound: 'Link ungültig',
     guestOtherDevice: 'Dieser Link wird bereits auf einem anderen Telefon verwendet',

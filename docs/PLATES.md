@@ -26,7 +26,7 @@ Administrators add the cameras in *Operations → Licence plates → Cameras*:
 |---|---|
 | **Name** | Shown in the readings and in the audit log (`plate:<name>`) |
 | **Door** | The door opened for authorised plates |
-| **Photo address** | A still image taken at every reading. AgentDVR: `http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080` (without `size` the image is 320×240). Empty = no photo |
+| **Photo address** | A still image taken at every reading. AgentDVR: `http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080` (without `size` the image is 320×240). A user and password can be written in the address (`http://user:password@host/...`, sent as basic authentication; digest authentication is not supported). Empty = no photo |
 | **End of the passage** | Seconds without readings of a plate that end its passage (default 30, see below). Must be longer than the time between two readings of the camera. 0 = every reading is evaluated |
 | **Gate controller input** | How the controller's relay drives the gate: **Open** (an "open" input: a further pulse is harmless) or **Step-by-step** (open, stop, close…: a further pulse would stop or reverse the gate) |
 | **Gate cycle** | Step-by-step input only: seconds of the whole gate cycle (opening, pause, closing). After a pulse no other is sent for this time, not even for another plate (default 60) |
@@ -90,6 +90,30 @@ Openings also appear in the audit log as `plate-open-door` and in the event hist
 ### Photos
 
 Photos are kept in `<DATA_DIR>/plates` for **30 days** by default; the readings themselves are kept. Change it with the `PLATE_PHOTO_DAYS` variable (`0` = no photos are taken). Photos of vehicles and people are personal data: keep only what you need and inform the people concerned.
+
+## Plates on card swipes
+
+A plate camera can also just record who drove in with a card. When a plate camera is on the same door as a reader, the plate read from **30 s before to 10 s after** a card swipe is attached to the swipe; a vehicle waiting in front of the camera counts until its last reading. The plate shows in the *Camera* column of the event history and on the monitor's *Last swipe*, and it is the `plate` field of the `access.granted` / `access.denied` events ([webhooks](WEBHOOKS.md), MQTT, notifications).
+
+To keep the card as the only way in, turn the camera's *Open the door* off: the readings are recorded, the gate opens only with the card, and every swipe carries the plate of the vehicle. Remember that AgentDVR raises the "plate recognised" event only for the plates in its list; add *AI: License Plate Not Recognized* (step 3 above) to record the others too.
+
+If the door has no [door camera](#door-cameras), the event shows the photo of the plate reading.
+
+## Door cameras
+
+Any door can have a camera that takes a photo of its events, with or without plate recognition. In *Configuration → Doors*, edit the door (administrators) and fill in *Camera (photo address)*: the address of a still image (JPEG). *Test* shows the image the camera returns.
+
+- Frigate: `http://<frigate>:5000/api/<camera>/latest.jpg` (tested with Frigate 0.18.4)
+- AgentDVR: `http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080`
+- A user and password can be written in the address (`http://user:password@host/...`): they are sent as basic authentication. Cameras that require digest authentication are not supported yet.
+
+Every card swipe (granted or denied), exit button, remote opening and forced door of that door then gets a photo, taken as soon as the event reaches the server. Events that arrive more than 60 s after they happened (downloaded later, controller offline) get no photo, since it would show something else; events of the same door within 1 s share one photo. The photo opens from the camera icon in the *Camera* column of the event history and appears on the monitor's *Last swipe* a moment after the swipe. It is not attached to the access-event notifications.
+
+The address is shown only to administrators, since it can contain a password; the door list shows a camera icon, and the audit log (`update-door-camera`) hides the password.
+
+Photos are kept in `<DATA_DIR>/events` for **30 days** by default (`EVENT_PHOTO_DAYS`, `0` = no photos are taken); the events themselves are kept. Like the plate photos, they are personal data.
+
+Not available yet: Frigate's own plate recognition via MQTT.
 
 ## Notifications, webhooks and rules
 

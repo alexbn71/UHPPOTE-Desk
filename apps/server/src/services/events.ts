@@ -55,6 +55,8 @@ export class EventService {
   private readonly watching = new Map<number, NodeJS.Timeout>()
   /** Polling of the expansion board status (inputs A1-A3, outputs), while the listener runs. */
   private boardPoll: NodeJS.Timeout | null = null
+  /** Completes a new event before it is published (the plate read at the door): set by the context. */
+  enrich: ((e: EventDto) => EventDto) | null = null
 
   constructor(
     private readonly gateway: ControllerGateway,
@@ -213,7 +215,14 @@ export class EventService {
 
   /** Saves the event; true if it was new. */
   private store(controllerId: number, epoch: number, ev: ControllerEvent): boolean {
-    const inserted = this.events.insert({ controllerId, epoch, ...ev })
+    let inserted = this.events.insert({ controllerId, epoch, ...ev })
+    if (inserted && this.enrich) {
+      try {
+        inserted = this.enrich(inserted)
+      } catch (err) {
+        this.opts.logger?.warn?.(`event ${inserted.id}: ${(err as Error).message}`)
+      }
+    }
     if (inserted) this.gateway.hub.publishEvent(inserted)
     return inserted !== null
   }

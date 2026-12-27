@@ -494,7 +494,19 @@ export interface DoorDto {
   presence: DoorPresence
   mode: number
   delay: number
+  /** A camera gives a photo of every event of the door (its address is only shown to administrators). */
+  hasCamera: boolean
 }
+
+/** The camera of a door: the address of a still image (JPEG), empty = none. */
+export const doorCameraSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((u) => u === '' || /^https?:\/\/[^\s]+$/i.test(u), { message: 'invalidUrl' }),
+})
+export type DoorCameraInput = z.infer<typeof doorCameraSchema>
 
 export interface PersonDto {
   id: number
@@ -540,6 +552,11 @@ export interface EventDto {
   timestamp: string | null
   reason: number
   receivedAt: string
+  /** A photo of the event: from the door's camera, or the photo of the plate reading linked to it. */
+  hasPhoto: boolean
+  /** The plate read at the door around a card swipe (by a plate reader of the same door). */
+  plate: string | null
+  plateReadId: number | null
 }
 
 /** Card swipes counted as granted/denied. */
@@ -591,6 +608,8 @@ export interface ControllerLiveState {
 
 export type WsMessage =
   | { type: 'event'; event: EventDto }
+  /** An event already sent got its photo or its plate. */
+  | { type: 'eventUpdate'; event: EventDto }
   | { type: 'status'; state: ControllerLiveState }
   | {
       type: 'sync'

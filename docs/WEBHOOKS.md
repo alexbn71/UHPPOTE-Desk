@@ -59,7 +59,8 @@ X-UHPPOTE-Signature: sha256=8f2b…
     "direction": "in",
     "reasonCode": 1,
     "reason": "Card swipe",
-    "timestamp": "2026-10-12 10:00:00"
+    "timestamp": "2026-10-12 10:00:00",
+    "plate": null
   }
 }
 ```
@@ -67,6 +68,7 @@ X-UHPPOTE-Signature: sha256=8f2b…
 - `id` (also in `X-UHPPOTE-Delivery`) is the same at every retry of the same delivery: use it to ignore duplicates.
 - `door` is `null` for `controller.*` events and for events without a door.
 - A webhook can also be called by an [automation rule](RULES.md): the request has type `rule.triggered`, whatever events the webhook subscribes to.
+- `plate` (`access.*` only) is the plate read by a plate camera on the same door with the card swipe (see [PLATES.md](PLATES.md#plates-on-card-swipes)), `null` otherwise. The photo of a [door camera](PLATES.md#door-cameras) is not sent.
 - `data` depends on the type: the fields above for `access.*`, `door.event` and `alarm`, plus `{ input: "A1", open }` for `input.*`; `{ open, unlocked }` for `door.opened`/`door.closed`; `{ lastSeenAt, error }` for `controller.*`; `{ passId, guestName, outcome, createdBy, timestamp }` for `guest.*`; `{ readId, plate, ownerName, personId, guestPassId, outcome, opened, reader, timestamp, photoPath }` for `plate.*`; `{ message }` for `webhook.test`.
 - `data.timestamp` is the controller's local time; `occurredAt` is when UHPPOTE Desk sent the event (UTC).
 

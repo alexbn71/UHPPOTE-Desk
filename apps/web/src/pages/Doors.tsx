@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   Group,
+  Image,
   Modal,
   NumberInput,
   Select,
@@ -12,7 +13,7 @@ import {
   Text,
   TextInput,
 } from '@mantine/core'
-import { IconDoorEnter, IconEdit } from '@tabler/icons-react'
+import { IconCamera, IconDoorEnter, IconEdit } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -34,10 +35,48 @@ export function DoorsPage() {
   const live = useLive()
   const controllers = useControllers()
   const [edit, setEdit] = useState<DoorDto | null>(null)
+  /** Camera address of the door being edited (read separately: it may hold a password). */
+  const [camera, setCamera] = useState<{ url: string; saved: string } | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [testing, setTesting] = useState(false)
+
+  const clearPreview = () =>
+    setPreview((p) => {
+      if (p) URL.revokeObjectURL(p)
+      return null
+    })
+  const openEdit = (d: DoorDto) => {
+    setEdit(d)
+    setCamera(null)
+    clearPreview()
+    api
+      .get<{ url: string }>(`/doors/${d.id}/camera`)
+      .then((r) => setCamera({ url: r.url, saved: r.url }))
+      .catch(notifyError)
+  }
+  const closeEdit = () => {
+    setEdit(null)
+    clearPreview()
+  }
+  const testCamera = async () => {
+    if (!camera?.url) return
+    setTesting(true)
+    try {
+      const url = await api.image('/doors/camera/test', { url: camera.url })
+      clearPreview()
+      setPreview(url)
+    } catch (err) {
+      clearPreview()
+      notifyError(err)
+    } finally {
+      setTesting(false)
+    }
+  }
 
   const save = async () => {
     if (!edit) return
     try {
+      if (camera && camera.url.trim() !== camera.saved) await api.put(`/doors/${edit.id}/camera`, { url: camera.url })
       const r = await api.put<{ pushError: string | null }>(`/doors/${edit.id}`, {
         name: edit.name,
         active: edit.active,
@@ -48,7 +87,7 @@ export function DoorsPage() {
       })
       if (r.pushError) notifyError(new Error(t('doors.savedNotSent', { error: r.pushError })))
       else notifyOk(t('doors.saved'))
-      setEdit(null)
+      closeEdit()
       void qc.invalidateQueries({ queryKey: ['controllers'] })
       void qc.invalidateQueries({ queryKey: ['doors'] })
     } catch (err) {
@@ -74,6 +113,7 @@ export function DoorsPage() {
                 <Table.Th>{t('doors.colState')}</Table.Th>
                 <Table.Th>{t('doors.colAttendance')}</Table.Th>
                 <Table.Th>{t('doors.colPresence')}</Table.Th>
+                <Table.Th>{t('doors.colCamera')}</Table.Th>
                 <Table.Th />
               </Table.Tr>
             </Table.Thead>
@@ -98,6 +138,9 @@ export function DoorsPage() {
                     <Table.Td>{d.attendance ? <Badge variant="light">{t('common.yes')}</Badge> : '—'}</Table.Td>
                     <Table.Td>{d.presence === 'none' ? '—' : t(`doors.presence.${d.presence}`)}</Table.Td>
                     <Table.Td>
+                      {d.hasCamera ? <IconCamera size={16} aria-label={t('doors.colCamera')} /> : '—'}
+                    </Table.Td>
+                    <Table.Td>
                       <Group gap={4} justify="flex-end">
                         {can('operator') && d.active && (
                           <Button
@@ -110,7 +153,7 @@ export function DoorsPage() {
                           </Button>
                         )}
                         {can('admin') && (
-                          <IconButton label={t('common.edit')} onClick={() => setEdit(d)}>
+                          <IconButton label={t('common.edit')} onClick={() => openEdit(d)}>
                             <IconEdit size={16} />
                           </IconButton>
                         )}
@@ -123,7 +166,7 @@ export function DoorsPage() {
           </Table>
         </Card>
       ))}
-      <Modal opened={!!edit} onClose={() => setEdit(null)} title={t('doors.editTitle')}>
+      <Modal opened={!!edit} onClose={closeEdit} title={t('doors.editTitle')} size="lg">
         {edit && (
           <Stack>
             <TextInput
@@ -162,6 +205,30 @@ export function DoorsPage() {
               onChange={(v) => setEdit({ ...edit, presence: (v ?? 'entry') as DoorPresence })}
               allowDeselect={false}
             />
+            <Group align="flex-end" gap="xs" wrap="nowrap">
+              <TextInput
+                style={{ flex: 1 }}
+                label={t('doors.cameraLabel')}
+                description={t('doors.cameraHint')}
+                placeholder="http://frigate:5000/api/gate/latest.jpg"
+                value={camera?.url ?? ''}
+                disabled={!camera}
+                onChange={(e) => {
+                  const url = e.currentTarget.value
+                  setCamera((c) => (c ? { ...c, url } : c))
+                }}
+              />
+              <Button
+                variant="default"
+                leftSection={<IconCamera size={16} />}
+                loading={testing}
+                disabled={!camera?.url}
+                onClick={() => void testCamera()}
+              >
+                {t('doors.cameraTest')}
+              </Button>
+            </Group>
+            {preview && <Image src={preview} alt={t('doors.cameraLabel')} radius="sm" />}
             <Button onClick={() => void save()}>{t('controllerDetail.saveAndSend')}</Button>
           </Stack>
         )}

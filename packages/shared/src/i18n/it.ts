@@ -220,6 +220,8 @@ export const it: Messages = {
     colPerson: 'Persona / tessera',
     colOutcome: 'Esito',
     colReason: 'Motivo',
+    colCamera: 'Telecamera',
+    showPhoto: 'Mostra la foto',
     colIndex: 'Indice',
     colDirection: 'Direzione',
     cardOnly: 'Tessera {{n}}',
@@ -635,6 +637,11 @@ export const it: Messages = {
     colPresence: 'Presenti',
     presenceLabel: 'Presenti',
     presenceHint: 'Come contano i passaggi su questa porta per le persone presenti',
+    colCamera: 'Telecamera',
+    cameraLabel: 'Telecamera (indirizzo della foto)',
+    cameraHint:
+      "Indirizzo di un'immagine fissa (JPEG): ogni passaggio di tessera, pulsante di uscita, apertura remota e porta forzata riceve una foto. Es. Frigate http://frigate:5000/api/<telecamera>/latest.jpg; utente e password possono stare nell'indirizzo (http://utente:password@…)",
+    cameraTest: 'Prova',
     presence: {
       entry: 'Ingresso',
       exit: 'Uscita',
@@ -1821,6 +1828,7 @@ export const it: Messages = {
     importFileUnreadable: 'Il file non è un database Access leggibile',
     importFileNotVendor: 'Il file non è un database del software originale (manca la tabella t_b_Consumer)',
     importExpired: "L'anteprima è scaduta: rileggi il controller",
+    cameraTestFailed: "La telecamera non ha restituito un'immagine ({{detail}})",
     invalidReaderKey: 'Chiave della telecamera targhe non valida',
     guestNotFound: 'Link non valido',
     guestOtherDevice: 'Questo link è già in uso su un altro telefono',

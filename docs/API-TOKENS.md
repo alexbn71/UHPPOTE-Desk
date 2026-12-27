@@ -50,6 +50,7 @@ All under `/api`. Bodies and replies are JSON.
 | `GET /controllers/live` | read | Live state: online, door open/unlocked, alarms |
 | `GET /events?from=&to=&door=&personId=&card=&granted=&limit=&offset=` | read | Event history (`from`/`to` as `YYYY-MM-DD HH:mm:ss`), newest first |
 | `GET /events/export.csv` | read | Same filters, as CSV |
+| `GET /events/:id/photo` | read | Photo (JPEG) of an event with `hasPhoto: true`, taken by the [door camera](PLATES.md#door-cameras); 404 if none |
 | `GET /people?search=` / `GET /people/:id` | read | People |
 | `POST /people` / `PUT /people/:id` | operator | Create or change a person (`code`, `lastName`, `validFrom`, `validTo`, …) |
 | `GET /cards` / `POST /cards` | read / operator | Cards; create with `{ "number": 10058400, "personId": 12 }` |

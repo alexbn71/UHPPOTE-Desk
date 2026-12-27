@@ -221,6 +221,8 @@ export const fr: Messages = {
     colPerson: 'Personne / badge',
     colOutcome: 'Résultat',
     colReason: 'Motif',
+    colCamera: 'Caméra',
+    showPhoto: 'Afficher la photo',
     colIndex: 'Index',
     colDirection: 'Sens',
     cardOnly: 'Badge {{n}}',
@@ -640,6 +642,11 @@ export const fr: Messages = {
     colPresence: 'Personnes présentes',
     presenceLabel: 'Personnes présentes',
     presenceHint: 'Comment les passages sur cette porte comptent pour les personnes présentes',
+    colCamera: 'Caméra',
+    cameraLabel: 'Caméra (adresse de la photo)',
+    cameraHint:
+      "Adresse d'une image fixe (JPEG) : chaque passage de badge, bouton de sortie, ouverture à distance et porte forcée reçoit une photo. Ex. Frigate http://frigate:5000/api/<caméra>/latest.jpg ; l'utilisateur et le mot de passe peuvent figurer dans l'adresse (http://utilisateur:motdepasse@…)",
+    cameraTest: 'Tester',
     presence: {
       entry: 'Entrée',
       exit: 'Sortie',
@@ -1842,6 +1849,7 @@ export const fr: Messages = {
     importFileNotVendor:
       "Le fichier n'est pas une base de données du logiciel d'origine (table t_b_Consumer manquante)",
     importExpired: "L'aperçu a expiré : relisez le contrôleur",
+    cameraTestFailed: "La caméra n'a pas renvoyé d'image ({{detail}})",
     invalidReaderKey: 'Clé de la caméra de plaques non valide',
     guestNotFound: 'Lien non valide',
     guestOtherDevice: 'Ce lien est déjà utilisé sur un autre téléphone',

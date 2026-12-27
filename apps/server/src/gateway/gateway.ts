@@ -83,6 +83,11 @@ export class LiveHub extends EventEmitter<{ message: [WsMessage] }> {
     this.emit('message', { type: 'event', event })
   }
 
+  /** An event already published got its photo or its plate (web app only: the integrations had it already). */
+  publishEventUpdate(event: EventDto): void {
+    this.emit('message', { type: 'eventUpdate', event })
+  }
+
   /** An automation rule fired (shown in the web app). */
   publishRule(msg: Omit<Extract<WsMessage, { type: 'rule' }>, 'type'>): void {
     this.emit('message', { type: 'rule', ...msg })

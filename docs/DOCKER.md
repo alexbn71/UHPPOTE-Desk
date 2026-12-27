@@ -67,6 +67,7 @@ In the examples the server has IP `192.168.1.10` and the controllers are on the 
 | `BACKUP_HOUR` | `2` | Hour of the daily database backup (`-1` = disabled). |
 | `BACKUP_KEEP` | `14` | Number of backups to keep. |
 | `PLATE_PHOTO_DAYS` | `30` | Days the photos of [plate readings](PLATES.md) are kept (`0` = no photos). |
+| `EVENT_PHOTO_DAYS` | `30` | Days the photos of the [door cameras](PLATES.md#door-cameras) are kept (`0` = no photos are taken); the events themselves are kept. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`. |
 
 ### Home Assistant (MQTT)

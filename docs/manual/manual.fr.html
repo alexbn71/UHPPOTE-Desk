@@ -398,7 +398,7 @@
   <figure><img src="shots/monitor.png"><figcaption><b>Figure 4</b> — Moniteur en direct : le dernier passage avec la photo de la personne, et les événements de la session.</figcaption></figure>
   <p>Le moniteur affiche passages et alarmes au moment où le contrôleur les envoie — l'équivalent du "Monitor" du logiciel d'origine, par exemple pour un accueil.</p>
   <ul>
-    <li><b>Dernier passage</b> : photo (ou initiales), nom et badge de la personne, résultat (<span class="yes">AUTORISÉ</span> / <span style="color:#d9480f;font-weight:700">REFUSÉ</span>), motif, porte et sens (Entrée/Sortie), heure. Un badge non enregistré est indiqué comme tel.</li>
+    <li><b>Dernier passage</b> : photo (ou initiales), nom et badge de la personne, résultat (<span class="yes">AUTORISÉ</span> / <span style="color:#d9480f;font-weight:700">REFUSÉ</span>), motif, porte et sens (Entrée/Sortie), heure. Un badge non enregistré est indiqué comme tel. Si la porte a une <a href="#doors">caméra</a>, la photo de l'événement apparaît un instant après le passage, avec la plaque lue devant le portail (voir <a href="#plates">Plaques</a>).</li>
     <li><b>Événements de la session</b> : chaque événement reçu depuis l'ouverture de la page (jusqu'aux 300 plus récents), du plus récent au plus ancien.</li>
     <li>Filtres en haut : un seul contrôleur, et <span class="ui">Passages de badge uniquement</span> pour masquer les événements de porte et les alarmes.</li>
   </ul>
@@ -417,6 +417,7 @@
     <li><b>Résultat</b> — autorisés ou refusés uniquement.</li>
   </ul>
   <p>Chaque ligne indique date et heure (heure du contrôleur), contrôleur, porte avec la flèche du sens (↘ entrée, ↗ sortie), type (Badge, Porte, Alarme), personne ou badge, résultat, motif et index de l'événement dans la mémoire du contrôleur. <span class="ui">Exporter en CSV</span> télécharge les événements filtrés dans la langue courante, prêts pour Excel.</p>
+  <p>Quand des événements de la page ont une photo ou une plaque, une dernière colonne <span class="ui">Caméra</span> apparaît (aussi dans <span class="ui">Derniers événements</span> du tableau de bord) : la plaque lue avec le passage du badge et l'icône de caméra, <span class="ui">Afficher la photo</span>, qui ouvre la photo prise par la caméra de la porte (voir <a href="#doors">Portes</a>).</p>
   <div class="box note"><b>D'où viennent les événements</b><p>Les événements arrivent en temps réel depuis les contrôleurs et sont aussi téléchargés automatiquement toutes les quelques minutes et chaque fois qu'un contrôleur redevient joignable : l'historique est complet même après des coupures du réseau ou du serveur. La mémoire du contrôleur est circulaire : si un contrôleur reste déconnecté si longtemps qu'elle se remplit, les événements les plus anciens sont écrasés.</p></div>
 
   <h3>Personnes présentes</h3>
@@ -468,6 +469,7 @@
   </ul>
   <figure><img src="shots/plate-cameras.png"><figcaption><b>Figure 13</b> — Caméras de lecture de plaques.</figcaption></figure>
   <p>À la création d'une caméra, UHPPOTE Desk affiche deux adresses contenant la clé secrète de la caméra, à copier dans AgentDVR (liste des plaques connues et "Call URL") : la clé n'est affichée qu'une fois. Les lectures sont aussi publiées comme <code>plate.granted</code> / <code>plate.denied</code> pour les notifications, règles et webhooks ; les notifications Telegram et e-mail contiennent la photo. La configuration pas à pas est dans <code>docs/PLATES.md</code>.</p>
+  <p><b>Plaque sur le passage de badge.</b> Quand une caméra de plaques est sur la même porte qu'un lecteur, la plaque lue de 30 secondes avant à 10 secondes après un passage de badge est rattachée au passage (un véhicule qui attend devant la caméra compte jusqu'à sa dernière lecture). Elle apparaît dans la colonne <span class="ui">Caméra</span> de l'<a href="#events">Historique des événements</a> et dans le <a href="#monitor">Moniteur</a>, et c'est le champ <code>plate</code> des événements <code>access.granted</code> / <code>access.denied</code>. Avec <span class="ui">Ouvrir la porte</span> désactivé, la caméra ne fait qu'enregistrer : le portail ne s'ouvre toujours qu'avec le badge, et chaque passage porte la plaque du véhicule. Si la porte n'a pas de caméra à elle, l'événement affiche la photo de la lecture de plaque. AgentDVR ne signale que les plaques de sa liste.</p>
 </section>
 
 <!-- ===================================================================== PART 3 -->
@@ -656,8 +658,10 @@
     <li><b>Active</b> — les portes inactives (par exemple sorties non utilisées) sont masquées du tableau de bord et des autorisations.</li>
     <li><b>Lecteur utilisé pour les présences</b> — les passages sur ce lecteur deviennent des pointages.</li>
     <li><b>Personnes présentes</b> — <i>Entrée</i>, <i>Sortie</i> ou <i>Non comptée</i> : comment les passages sur cette porte comptent dans la page <a href="#events">Personnes présentes</a>.</li>
+    <li><span class="ui">Caméra (adresse de la photo)</span> (administrateurs) — l'adresse d'une image fixe (JPEG) d'une caméra qui voit la porte. Chaque passage de badge (autorisé ou refusé), bouton de sortie, ouverture à distance et ouverture forcée reçoit alors une photo, visible dans l'<a href="#events">Historique des événements</a> et dans le <a href="#monitor">Moniteur</a>. <span class="ui">Tester</span> affiche l'image renvoyée par la caméra. Frigate : <code>http://&lt;frigate&gt;:5000/api/&lt;camera&gt;/latest.jpg</code> ; AgentDVR : <code>http://&lt;server&gt;:8090/grab.jpg?oid=&lt;id&gt;&amp;size=1920x1080</code>. Un utilisateur et un mot de passe peuvent être écrits dans l'adresse (<code>http://utilisateur:motdepasse@…</code>, authentification basic ; les caméras qui exigent l'authentification digest ne sont pas encore prises en charge).</li>
   </ul>
-  <p>Mode et temps d'ouverture sont envoyés aussitôt au contrôleur.</p>
+  <p>Mode et temps d'ouverture sont envoyés aussitôt au contrôleur. Les portes avec une caméra ont une icône dans la colonne <span class="ui">Caméra</span> ; l'adresse n'est visible que par les administrateurs, car elle peut contenir un mot de passe (masqué dans le <a href="#audit">journal d'audit</a>).</p>
+  <p>La photo est prise dès que l'événement arrive au serveur ; les événements qui arrivent avec plus de 60 secondes de retard (téléchargés plus tard, contrôleur hors ligne) n'ont pas de photo, car elle montrerait autre chose. Les événements d'une même porte à moins d'une seconde d'écart partagent une seule photo. Les photos sont conservées 30 jours par défaut (<code>EVENT_PHOTO_DAYS</code>, <code>0</code> = pas de photos), les événements restent ; comme les photos des plaques, elles sont dans le dossier des données, pas dans les sauvegardes de la base de données.</p>
 
   <span class="grp g-cfg">Configuration</span>
   <h2 id="profiles">19 · Plages horaires</h2>

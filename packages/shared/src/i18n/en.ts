@@ -220,6 +220,8 @@ export const en = {
     colPerson: 'Person / card',
     colOutcome: 'Outcome',
     colReason: 'Reason',
+    colCamera: 'Camera',
+    showPhoto: 'Show the photo',
     colIndex: 'Index',
     colDirection: 'Direction',
     cardOnly: 'Card {{n}}',
@@ -634,6 +636,11 @@ export const en = {
     colPresence: 'Persons inside',
     presenceLabel: 'Persons inside',
     presenceHint: 'How the swipes on this door count for the persons inside',
+    colCamera: 'Camera',
+    cameraLabel: 'Camera (photo address)',
+    cameraHint:
+      'Address of a still image (JPEG): every swipe, exit button, remote opening and forced door gets a photo. E.g. Frigate http://frigate:5000/api/<camera>/latest.jpg; user and password can go in the address (http://user:password@…)',
+    cameraTest: 'Test',
     presence: {
       entry: 'Entry',
       exit: 'Exit',
@@ -1814,6 +1821,7 @@ export const en = {
     importFileUnreadable: 'The file is not a readable Access database',
     importFileNotVendor: 'The file is not a database of the original software (table t_b_Consumer missing)',
     importExpired: 'The preview has expired: read the controller again',
+    cameraTestFailed: 'The camera did not return an image ({{detail}})',
     invalidReaderKey: 'Plate reader key not valid',
     guestNotFound: 'Link not valid',
     guestOtherDevice: 'This link is already in use on another phone',

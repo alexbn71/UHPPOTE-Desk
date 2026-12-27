@@ -5,6 +5,37 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-27
+
+### Added
+- **Door cameras: a photo of every event.** New field *Camera (photo address)* when editing a door (administrators),
+  with a *Test* button that shows the image: the address of a still image (JPEG), e.g. Frigate
+  `http://<frigate>:5000/api/<camera>/latest.jpg` or AgentDVR `grab.jpg`. Every card swipe (granted or denied), exit
+  button, remote opening and forced door of that door gets a photo, taken as soon as the event reaches the server;
+  events arriving more than 60 s late (downloaded later, controller offline) get none, and events of the same door
+  within 1 s share one photo. The address is shown only to administrators and its password is hidden in the audit log
+  (`update-door-camera`); the door list shows a camera icon. Requested in #5. Tested with the automated tests and a
+  real Frigate 0.18.4; not yet with a real camera on a real gate.
+- **Plate on the card swipe.** When a plate reader is on the same door, the plate read from 30 s before to 10 s after
+  a card swipe is attached to the swipe (a vehicle waiting in front of the camera counts until its last reading).
+  With the plate camera's *Open the door* switch off, the gate still opens only with the card and every swipe carries
+  the plate. If the door has no camera, the event shows the photo of the plate reading. See
+  [docs/PLATES.md](docs/PLATES.md#plates-on-card-swipes).
+- Event history and dashboard *Latest events*: new *Camera* column with the plate and a camera icon that opens the
+  photo (shown only when some event on the page has one). The Monitor's *Last swipe* shows the plate and the photo.
+- Access events (`access.granted` / `access.denied`) have a `plate` field in their webhook data (the plate read with
+  the swipe, otherwise `null`); the MQTT topic `<serial>/event` has the new event fields. Photos are not attached to
+  access-event notifications (only plate readings have a photo, as before).
+- `EVENT_PHOTO_DAYS` (default 30, `0` = no photos): days the event photos (`<DATA_DIR>/events`) are kept; the events
+  themselves are kept.
+- API: `GET /api/events/:id/photo` (read-only users and up; 404 without a photo); `GET`/`PUT /api/doors/:id/camera`
+  and `POST /api/doors/camera/test` (administrators). Events have `hasPhoto`, `plate` and `plateReadId`, doors
+  `hasCamera`.
+
+### Changed
+- The photo address of plate readers also accepts a user and password (`http://user:password@host/...`, sent as basic
+  authentication). Cameras that require digest authentication are not supported yet.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

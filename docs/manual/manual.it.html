@@ -398,7 +398,7 @@
   <figure><img src="shots/monitor.png"><figcaption><b>Figura 4</b> — Monitor in tempo reale: l'ultimo passaggio con la foto della persona e gli eventi della sessione.</figcaption></figure>
   <p>Il monitor mostra passaggi e allarmi nel momento in cui il controller li invia — l'equivalente del "Monitor" del software originale, ad esempio per una reception.</p>
   <ul>
-    <li><b>Ultimo passaggio</b>: foto (o iniziali), nome e tessera della persona, esito (<span class="yes">CONSENTITO</span> / <span style="color:#d9480f;font-weight:700">NEGATO</span>), motivo, porta e direzione (Entrata/Uscita), ora. Una tessera non registrata viene indicata come tale.</li>
+    <li><b>Ultimo passaggio</b>: foto (o iniziali), nome e tessera della persona, esito (<span class="yes">CONSENTITO</span> / <span style="color:#d9480f;font-weight:700">NEGATO</span>), motivo, porta e direzione (Entrata/Uscita), ora. Una tessera non registrata viene indicata come tale. Se la porta ha una <a href="#doors">telecamera</a>, la foto dell'evento compare un attimo dopo il passaggio, insieme alla targa letta davanti al cancello (vedi <a href="#plates">Targhe</a>).</li>
     <li><b>Eventi della sessione</b>: ogni evento ricevuto da quando la pagina è aperta (fino ai 300 più recenti), dal più nuovo.</li>
     <li>Filtri in alto: un solo controller, e <span class="ui">Solo passaggi tessera</span> per nascondere eventi di porta e allarmi.</li>
   </ul>
@@ -417,6 +417,7 @@
     <li><b>Esito</b> — solo consentiti o solo negati.</li>
   </ul>
   <p>Ogni riga mostra data e ora (ora del controller), controller, porta con la freccia della direzione (↘ entrata, ↗ uscita), tipo (Tessera, Porta, Allarme), persona o tessera, esito, motivo e indice dell'evento nella memoria del controller. <span class="ui">Esporta CSV</span> scarica gli eventi filtrati nella lingua corrente, pronti per Excel.</p>
+  <p>Quando qualche evento della pagina ha una foto o una targa compare un'ultima colonna <span class="ui">Telecamera</span> (anche in <span class="ui">Ultimi eventi</span> della panoramica): la targa letta con il passaggio della tessera e l'icona della telecamera, <span class="ui">Mostra la foto</span>, che apre la foto scattata dalla telecamera della porta (vedi <a href="#doors">Porte</a>).</p>
   <div class="box note"><b>Da dove arrivano gli eventi</b><p>Gli eventi arrivano in tempo reale dai controller e vengono anche scaricati automaticamente ogni pochi minuti e ogni volta che un controller torna raggiungibile, quindi lo storico è completo anche dopo interruzioni di rete o del server. La memoria del controller è circolare: se un controller resta scollegato così a lungo da riempirla, gli eventi più vecchi vengono sovrascritti.</p></div>
 
   <h3>Presenti</h3>
@@ -468,6 +469,7 @@
   </ul>
   <figure><img src="shots/plate-cameras.png"><figcaption><b>Figura 13</b> — Telecamere per la lettura delle targhe.</figcaption></figure>
   <p>Quando si crea una telecamera, UHPPOTE Desk mostra due indirizzi che contengono la chiave segreta della telecamera, da copiare in AgentDVR (elenco delle targhe conosciute e "Call URL"): la chiave viene mostrata una sola volta. Le letture vengono anche pubblicate come <code>plate.granted</code> / <code>plate.denied</code> per notifiche, regole e webhook; le notifiche Telegram ed e-mail contengono la foto. La configurazione passo per passo è in <code>docs/PLATES.md</code>.</p>
+  <p><b>Targa sul passaggio della tessera.</b> Quando una telecamera delle targhe è sulla stessa porta di un lettore, la targa letta da 30 secondi prima a 10 secondi dopo un passaggio della tessera viene collegata al passaggio (un veicolo fermo davanti alla telecamera conta fino alla sua ultima lettura). Si vede nella colonna <span class="ui">Telecamera</span> dello <a href="#events">Storico eventi</a> e nel <a href="#monitor">Monitor</a>, ed è il campo <code>plate</code> degli eventi <code>access.granted</code> / <code>access.denied</code>. Con <span class="ui">Apri la porta</span> spento la telecamera registra soltanto: il cancello si apre sempre e solo con la tessera, e ogni passaggio riporta la targa del veicolo. Se la porta non ha una telecamera sua, l'evento mostra la foto della lettura della targa. AgentDVR segnala le targhe solo se sono nel suo elenco.</p>
 </section>
 
 <!-- ===================================================================== PART 3 -->
@@ -656,8 +658,10 @@
     <li><b>Attiva</b> — le porte non attive (ad esempio uscite inutilizzate) sono nascoste dalla panoramica e dai permessi.</li>
     <li><b>Lettore usato per le presenze</b> — i passaggi su questo lettore diventano timbrature.</li>
     <li><b>Presenti</b> — <i>Entrata</i>, <i>Uscita</i> o <i>Non conteggiata</i>: come contano i passaggi su questa porta nella pagina <a href="#events">Presenti</a>.</li>
+    <li><span class="ui">Telecamera (indirizzo della foto)</span> (amministratori) — l'indirizzo di un'immagine fissa (JPEG) di una telecamera che inquadra la porta. Ogni passaggio di tessera (consentito o negato), pulsante di uscita, apertura remota e apertura forzata riceve allora una foto, visibile nello <a href="#events">Storico eventi</a> e nel <a href="#monitor">Monitor</a>. <span class="ui">Prova</span> mostra l'immagine restituita dalla telecamera. Frigate: <code>http://&lt;frigate&gt;:5000/api/&lt;camera&gt;/latest.jpg</code>; AgentDVR: <code>http://&lt;server&gt;:8090/grab.jpg?oid=&lt;id&gt;&amp;size=1920x1080</code>. Utente e password si possono scrivere nell'indirizzo (<code>http://utente:password@…</code>, autenticazione basic; le telecamere che richiedono l'autenticazione digest non sono ancora supportate).</li>
   </ul>
-  <p>Modalità e tempo di apertura vengono inviati subito al controller.</p>
+  <p>Modalità e tempo di apertura vengono inviati subito al controller. Le porte con una telecamera hanno un'icona nella colonna <span class="ui">Telecamera</span>; l'indirizzo è visibile solo agli amministratori, perché può contenere una password (nel <a href="#audit">registro operazioni</a> è nascosta).</p>
+  <p>La foto viene scattata appena l'evento arriva al server; gli eventi che arrivano con più di 60 secondi di ritardo (scaricati dopo, controller non raggiungibile) non hanno foto, perché mostrerebbe altro. Gli eventi della stessa porta entro un secondo condividono una sola foto. Le foto vengono conservate 30 giorni per impostazione predefinita (<code>EVENT_PHOTO_DAYS</code>, <code>0</code> = nessuna foto), gli eventi restano; come le foto delle targhe sono nella cartella dei dati, non nei backup del database.</p>
 
   <span class="grp g-cfg">Configurazione</span>
   <h2 id="profiles">19 · Fasce orarie</h2>

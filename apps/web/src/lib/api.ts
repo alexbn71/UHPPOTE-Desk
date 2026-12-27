@@ -70,8 +70,26 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   return data as T
 }
 
+/** POST that answers with an image (e.g. a camera test): an object URL, to be revoked by the caller. */
+async function postForImage(url: string, body: unknown): Promise<string> {
+  const res = await fetch(`/api${url}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Accept-Language': i18n.resolvedLanguage ?? 'en', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = (await res.json().catch(() => undefined)) as
+      | { error?: string; code?: string; params?: Params }
+      | undefined
+    throw new ApiError(res.status, err?.error ?? `Error ${res.status}`, err?.code ?? 'generic', err?.params)
+  }
+  return URL.createObjectURL(await res.blob())
+}
+
 export const api = {
   get: <T>(url: string) => request<T>('GET', url),
+  image: postForImage,
   post: <T>(url: string, body?: unknown) => request<T>('POST', url, body ?? {}),
   put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body ?? {}),
   del: <T>(url: string) => request<T>('DELETE', url),
