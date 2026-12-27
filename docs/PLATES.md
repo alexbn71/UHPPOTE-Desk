@@ -1,12 +1,14 @@
 # Licence plates
 
-UHPPOTE Desk can open a gate for known vehicles. A camera with plate recognition (tested with **AgentDVR**) sends every plate it reads; UHPPOTE Desk decides whether the vehicle may enter, opens the door, takes a photo from the camera and records the reading. No Node-RED or other glue is needed.
+UHPPOTE Desk can open a gate for known vehicles. A camera with plate recognition (tested with **AgentDVR** and **Frigate**) sends every plate it reads; UHPPOTE Desk decides whether the vehicle may enter, opens the door, takes a photo from the camera and records the reading. No Node-RED or other glue is needed.
 
 ```
 Camera ──video──► AgentDVR (plate recognition) ──"Call URL"──► UHPPOTE Desk ──► controller ──► gate
                         ▲                                          │
                         └──────── list of known plates ◄───────────┘
                                                                    └── photo: AgentDVR grab.jpg
+
+Camera ──video──► Frigate (licence plate recognition) ──MQTT──► UHPPOTE Desk ──► controller ──► gate
 ```
 
 ## Who may enter
@@ -26,6 +28,7 @@ Administrators add the cameras in *Operations → Licence plates → Cameras*:
 |---|---|
 | **Name** | Shown in the readings and in the audit log (`plate:<name>`) |
 | **Door** | The door opened for authorised plates |
+| **Frigate camera (MQTT)** | Name of the camera in the Frigate configuration: the plates Frigate recognises on it are readings of this camera (see [Frigate](#frigate)). Empty for AgentDVR and the other systems that call the camera's address |
 | **Photo address** | A still image taken at every reading. AgentDVR: `http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080` (without `size` the image is 320×240). A user and password can be written in the address (`http://user:password@host/...`, sent as basic authentication; digest authentication is not supported). Empty = no photo |
 | **End of the passage** | Seconds without readings of a plate that end its passage (default 30, see below). Must be longer than the time between two readings of the camera. 0 = every reading is evaluated |
 | **Gate controller input** | How the controller's relay drives the gate: **Open** (an "open" input: a further pulse is harmless) or **Step-by-step** (open, stop, close…: a further pulse would stop or reverse the gate) |
@@ -70,6 +73,30 @@ AgentDVR raises the "plate recognised" event only for the plates in its own list
 `{AI}` may contain several readings and object labels separated by commas: UHPPOTE Desk takes the readings with at least 5 letters or digits including a digit, and uses the first one that belongs to someone.
 
 Other systems can call the same endpoint: `GET` or `POST /api/plates/read` with `key` and `plate` in the query string or in a JSON body, or the key in an `X-Reader-Key` header. The reply is `{ "outcome": "granted", "opened": true, "plate": "AB123CD", "ignored": false }`; `ignored` is true for a further reading of a plate in its passage (no command sent).
+
+## Frigate
+
+[Frigate](https://frigate.video) (0.16 or later) recognises plates itself and publishes them through MQTT; UHPPOTE Desk reads them from the broker it already uses for [Home Assistant](HOME-ASSISTANT.md). No address or key is needed.
+
+1. In Frigate, turn plate recognition on (it runs on the CPU too; vehicles must be detected, so `car` must be among the tracked objects of the camera):
+
+   ```yaml
+   lpr:
+     enabled: true
+   cameras:
+     gate:
+       objects:
+         track: [car]
+   ```
+
+   Frigate and UHPPOTE Desk must use the **same MQTT broker** (`MQTT_URL`; in Home Assistant both normally use the Mosquitto add-on).
+2. In UHPPOTE Desk, *Operations → Licence plates → Cameras → New camera*: choose the door and write the Frigate camera name (here `gate`) in **Frigate camera (MQTT)**. For the photo, use the camera's still image: `http://<frigate>:5000/api/gate/latest.jpg`.
+
+UHPPOTE Desk listens to `frigate/tracked_object_update` (messages of type `lpr`) and `frigate/events` (`recognized_license_plate`). Frigate sends the plate of a vehicle many times while it is in front of the camera and refines it: a plate already taken for the same vehicle (Frigate's tracked object) is ignored, a different one (a better reading) is evaluated as a new reading. The passages described above apply as with AgentDVR. Partial readings that Frigate sometimes publishes before the full plate (`ES·304` before `ES·304SS`) are recorded as unknown plates; text that is not a plate (`NISSAN`) is ignored.
+
+The plates are decided by UHPPOTE Desk: Frigate's `known_plates` are not needed (they only give names in Frigate). If Frigate's MQTT `topic_prefix` is not `frigate`, set `MQTT_FRIGATE_TOPIC` (empty = Frigate is not read). *System* shows the topic read.
+
+Tested with Frigate 0.18.4 on the CPU, with a video of two cars (one known plate, one unknown); not yet with a real camera at a real gate.
 
 ## Readings
 

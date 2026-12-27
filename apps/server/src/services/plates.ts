@@ -65,6 +65,7 @@ interface ReaderRow {
   key_hash: string
   key_prefix: string
   snapshot_url: string
+  frigate_camera: string
   debounce_seconds: number
   gate_input: 'open' | 'step'
   gate_cycle_seconds: number
@@ -80,6 +81,7 @@ const mapReader = (r: ReaderRow): PlateReaderDto => ({
   doorId: r.door_id,
   keyPrefix: r.key_prefix,
   snapshotUrl: r.snapshot_url,
+  frigateCamera: r.frigate_camera,
   passageSeconds: r.debounce_seconds,
   gateInput: r.gate_input,
   gateCycleSeconds: r.gate_cycle_seconds,
@@ -200,6 +202,8 @@ interface Passage {
 const MIN_REFUSED_PASSAGE_MS = 10_000
 /** Passages not seen for this long are forgotten (longer than any passage setting). */
 const PASSAGE_FORGET_MS = 15 * 60_000
+/** Frigate objects whose plate was taken are remembered this long (a vehicle in front of the camera). */
+const FRIGATE_OBJECT_MS = 15 * 60_000
 
 /**
  * Licence plates: people and guest passes own plates; plate readers (cameras with plate recognition, e.g. AgentDVR)
@@ -215,6 +219,8 @@ export class PlateService {
   /** The clock, replaceable in tests. */
   now: () => number = Date.now
   private readonly failures = new Map<string, { count: number; since: number }>()
+  /** Frigate objects already read, by `${camera}:${objectId}`: the plate taken and when. */
+  private readonly frigateObjects = new Map<string, { plate: string; at: number }>()
   private cleanupTimer: NodeJS.Timeout | null = null
   /** A reading was recorded (to link it to the card swipes of its door): set by the context. */
   onRecorded: ((read: { id: number; doorId: number | null; at: string; plate: string }) => void) | null = null
@@ -299,15 +305,16 @@ export class PlateService {
   createReader(input: PlateReaderInput): { reader: PlateReaderDto; key: string } {
     const k = this.newKey()
     const id = this.db.run(
-      `INSERT INTO plate_readers (name, door_id, key_hash, key_prefix, snapshot_url, debounce_seconds, gate_input,
-         gate_cycle_seconds, open_door, enabled)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO plate_readers (name, door_id, key_hash, key_prefix, snapshot_url, frigate_camera, debounce_seconds,
+         gate_input, gate_cycle_seconds, open_door, enabled)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         input.name,
         input.doorId,
         k.hash,
         k.prefix,
         input.snapshotUrl,
+        input.frigateCamera,
         input.passageSeconds,
         input.gateInput,
         input.gateCycleSeconds,
@@ -320,13 +327,14 @@ export class PlateService {
 
   updateReader(id: number, input: PlateReaderInput): void {
     this.db.run(
-      `UPDATE plate_readers SET name = ?, door_id = ?, snapshot_url = ?, debounce_seconds = ?, gate_input = ?,
-         gate_cycle_seconds = ?, open_door = ?, enabled = ?
+      `UPDATE plate_readers SET name = ?, door_id = ?, snapshot_url = ?, frigate_camera = ?, debounce_seconds = ?,
+         gate_input = ?, gate_cycle_seconds = ?, open_door = ?, enabled = ?
        WHERE id = ?`,
       [
         input.name,
         input.doorId,
         input.snapshotUrl,
+        input.frigateCamera,
         input.passageSeconds,
         input.gateInput,
         input.gateCycleSeconds,
@@ -476,7 +484,35 @@ export class PlateService {
    * sent while the gate is in the cycle of a previous one.
    */
   async read(key: string | undefined, raw: string, ip: string): Promise<PlateReadResult> {
-    const reader = this.readerByKey(key, ip)
+    return this.readAs(this.readerByKey(key, ip), raw)
+  }
+
+  /**
+   * A plate recognised by Frigate (MQTT) on one of its cameras: a reading of the enabled readers linked to that
+   * camera. Frigate sends the plate of a vehicle several times (and refines it): a plate already taken for the
+   * same tracked object is ignored, a different one is a new reading.
+   */
+  async frigateRead(camera: string, plate: string, objectId: string): Promise<PlateReadResult[]> {
+    const t = this.now()
+    for (const [k, o] of this.frigateObjects) if (t - o.at > FRIGATE_OBJECT_MS) this.frigateObjects.delete(k)
+    const readers = this.db.all<ReaderRow>(
+      "SELECT * FROM plate_readers WHERE enabled = 1 AND frigate_camera <> '' AND frigate_camera = ? ORDER BY id",
+      [camera],
+    )
+    if (readers.length === 0 || plateReadings(plate).length === 0) return []
+    const key = `${camera}:${objectId}`
+    const seen = this.frigateObjects.get(key)
+    if (objectId && seen?.plate === plateMatchKey(plate)) {
+      seen.at = t
+      return []
+    }
+    if (objectId) this.frigateObjects.set(key, { plate: plateMatchKey(plate), at: t })
+    const results: PlateReadResult[] = []
+    for (const r of readers) results.push(await this.readAs(r, plate))
+    return results
+  }
+
+  private async readAs(reader: ReaderRow, raw: string): Promise<PlateReadResult> {
     const now = localDateTime()
     const t = this.now()
     this.db.run('UPDATE plate_readers SET last_read_at = ? WHERE id = ?', [now, reader.id])

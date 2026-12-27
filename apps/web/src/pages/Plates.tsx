@@ -267,6 +267,7 @@ interface ReaderForm {
   name: string
   doorId: string | null
   snapshotUrl: string
+  frigateCamera: string
   passageSeconds: number
   gateInput: 'open' | 'step'
   gateCycleSeconds: number
@@ -291,6 +292,7 @@ function ReadersTab() {
         name: form.name,
         doorId: Number(form.doorId),
         snapshotUrl: form.snapshotUrl.trim(),
+        frigateCamera: form.frigateCamera.trim(),
         passageSeconds: form.passageSeconds,
         gateInput: form.gateInput,
         gateCycleSeconds: form.gateCycleSeconds,
@@ -325,6 +327,7 @@ function ReadersTab() {
               name: '',
               doorId: null,
               snapshotUrl: '',
+              frigateCamera: '',
               passageSeconds: 30,
               gateInput: 'open',
               gateCycleSeconds: 60,
@@ -357,6 +360,11 @@ function ReadersTab() {
                     </Text>
                     {!r.enabled && <Badge color="gray">{t('plates.disabled')}</Badge>}
                     {r.enabled && !r.openDoor && <Badge color="yellow">{t('plates.recordOnly')}</Badge>}
+                    {r.frigateCamera && (
+                      <Badge color="grape" variant="light" tt="none">
+                        Frigate: {r.frigateCamera}
+                      </Badge>
+                    )}
                     {r.gateInput === 'step' && (
                       <Badge color="blue" variant="light">
                         {t('plates.gateInputStepShort')}
@@ -437,6 +445,14 @@ function ReadersTab() {
               value={form.snapshotUrl}
               onChange={(e) => setForm({ ...form, snapshotUrl: e.currentTarget.value })}
             />
+            <TextInput
+              label={t('plates.frigateCamera')}
+              description={t('plates.frigateCameraHint')}
+              placeholder="gate"
+              value={form.frigateCamera}
+              error={/^[A-Za-z0-9_-]*$/.test(form.frigateCamera.trim()) ? null : t('plates.frigateCameraInvalid')}
+              onChange={(e) => setForm({ ...form, frigateCamera: e.currentTarget.value })}
+            />
             <NumberInput
               label={t('plates.passage')}
               description={t('plates.passageHint')}
@@ -479,7 +495,10 @@ function ReadersTab() {
               checked={form.enabled}
               onChange={(e) => setForm({ ...form, enabled: e.currentTarget.checked })}
             />
-            <Button onClick={() => void save()} disabled={!form.name.trim() || !form.doorId}>
+            <Button
+              onClick={() => void save()}
+              disabled={!form.name.trim() || !form.doorId || !/^[A-Za-z0-9_-]*$/.test(form.frigateCamera.trim())}
+            >
               {t('common.save')}
             </Button>
           </Stack>

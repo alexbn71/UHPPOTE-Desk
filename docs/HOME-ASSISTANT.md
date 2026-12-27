@@ -182,6 +182,8 @@ For Node-RED or other systems; `<base>` is `MQTT_BASE_TOPIC` (default `uhppote-d
 
 Discovery configs are published under `<MQTT_DISCOVERY_PREFIX>/<component>/uhppote_desk/<id>/config`, and are published again when Home Assistant restarts (`homeassistant/status` = `online`).
 
+UHPPOTE Desk also reads the plates recognised by **Frigate** on the same broker (`frigate/tracked_object_update` and `frigate/events`, prefix `MQTT_FRIGATE_TOPIC`): see [Frigate](PLATES.md#frigate).
+
 ## Troubleshooting
 
 | Symptom | Solution |

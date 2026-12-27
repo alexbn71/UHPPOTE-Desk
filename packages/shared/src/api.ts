@@ -969,6 +969,16 @@ export const plateReaderInputSchema = z.object({
   /** Still image of the camera taken at every reading (e.g. AgentDVR grab.jpg); empty = no photo. */
   snapshotUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).default(''),
   /**
+   * Frigate camera (its name in the Frigate configuration) whose plate recognitions, received through MQTT, are
+   * readings of this reader; empty = none (the reader sends its readings with its key).
+   */
+  frigateCamera: z
+    .string()
+    .trim()
+    .max(100)
+    .regex(/^[A-Za-z0-9_-]*$/, 'invalidFrigateCamera')
+    .default(''),
+  /**
    * A plate read again within these seconds of its previous reading is the same passage: no new command, the
    * first reading counts it. The passage ends when the camera has not read the plate for these seconds.
    * Must be longer than the reader's interval between readings. 0 = every reading is evaluated.

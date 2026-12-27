@@ -1294,6 +1294,7 @@ export const de: Messages = {
     mqttConnected: 'verbunden',
     mqttDisconnected: 'nicht verbunden',
     mqttTopics: 'Topics',
+    mqttFrigate: 'Kennzeichen von Frigate',
     mqttDoorControl: 'Türöffnung aus Home Assistant',
     mqttAllowed: 'erlaubt',
     mqttNotAllowed: 'nicht erlaubt',
@@ -1418,7 +1419,7 @@ export const de: Messages = {
     serverAddressHint: 'Wie AgentDVR sie erreicht (z. B. http://192.168.178.61:8080)',
     title: 'Kennzeichen',
     description:
-      'Fahrzeuge, die von Kameras mit Kennzeichenerkennung (z. B. AgentDVR) eingelassen werden: Lesungen mit Foto, Kennzeichen von Personen und Gästen, Kameras.',
+      'Fahrzeuge, die von Kameras mit Kennzeichenerkennung (z. B. AgentDVR, Frigate) eingelassen werden: Lesungen mit Foto, Kennzeichen von Personen und Gästen, Kameras.',
     tabReads: 'Lesungen',
     tabPlates: 'Kennzeichen',
     tabReaders: 'Kameras',
@@ -1451,6 +1452,10 @@ export const de: Messages = {
     door: 'Tür',
     doorHint: 'Wird für berechtigte Kennzeichen geöffnet',
     snapshotUrl: 'Adresse des Fotos',
+    frigateCamera: 'Frigate-Kamera (MQTT)',
+    frigateCameraHint:
+      'Name der Kamera in der Frigate-Konfiguration: die von Frigate erkannten Kennzeichen kommen über MQTT (Kennzeichenerkennung von Frigate aktiv, derselbe Broker wie MQTT_URL). Leer für AgentDVR und andere Software, die die Adresse des Lesers aufruft',
+    frigateCameraInvalid: 'Nur Buchstaben, Ziffern, - und _',
     snapshotHint:
       'Standbild bei jeder Lesung. AgentDVR: http://<Server>:8090/grab.jpg?oid=<Kamera-ID>&size=1920x1080. Leer = kein Foto',
     passage: 'Ende der Durchfahrt nach (Sekunden ohne Lesung)',
@@ -1488,7 +1493,7 @@ export const de: Messages = {
       'Die in AgentDVR für {{name}} eingerichteten Adressen funktionieren nicht mehr: sie müssen ersetzt werden.',
     deleteTitle: 'Kamera {{name}} löschen?',
     deleteInfo: 'Ihre Lesungen bleiben im Verlauf.',
-    docs: 'Einrichtung mit AgentDVR: docs/PLATES.md.',
+    docs: 'Einrichtung mit AgentDVR und Frigate: docs/PLATES.md.',
   },
   codes: {
     plateOutcome: {

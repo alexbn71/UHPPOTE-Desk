@@ -167,6 +167,7 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
           version: APP_VERSION,
           logger,
           syncTime: (id, details) => health.syncTime(id, null, details),
+          frigatePlate: (p) => plates.frigateRead(p.camera, p.plate, p.objectId),
         })
       : null,
     webhooks,

@@ -1293,6 +1293,7 @@ export const fr: Messages = {
     mqttConnected: 'connecté',
     mqttDisconnected: 'non connecté',
     mqttTopics: 'Topics',
+    mqttFrigate: 'Plaques de Frigate',
     mqttDoorControl: 'Ouverture des portes depuis Home Assistant',
     mqttAllowed: 'autorisée',
     mqttNotAllowed: 'non autorisée',
@@ -1416,7 +1417,7 @@ export const fr: Messages = {
     serverAddressHint: 'Telle que AgentDVR la joint (ex. http://192.168.178.61:8080)',
     title: 'Plaques',
     description:
-      'Véhicules admis par des caméras de lecture de plaques (ex. AgentDVR) : lectures avec photo, plaques des personnes et des invités, caméras.',
+      'Véhicules admis par des caméras de lecture de plaques (ex. AgentDVR, Frigate) : lectures avec photo, plaques des personnes et des invités, caméras.',
     tabReads: 'Lectures',
     tabPlates: 'Plaques',
     tabReaders: 'Caméras',
@@ -1448,6 +1449,10 @@ export const fr: Messages = {
     door: 'Porte',
     doorHint: 'Ouverte pour les plaques autorisées',
     snapshotUrl: 'Adresse de la photo',
+    frigateCamera: 'Caméra Frigate (MQTT)',
+    frigateCameraHint:
+      "Nom de la caméra dans la configuration de Frigate : les plaques que Frigate reconnaît arrivent par MQTT (reconnaissance des plaques de Frigate activée, même broker que MQTT_URL). Vide pour AgentDVR et les autres logiciels qui appellent l'adresse du lecteur",
+    frigateCameraInvalid: 'Lettres, chiffres, - et _ uniquement',
     snapshotHint:
       'Image prise à chaque lecture. AgentDVR : http://<serveur>:8090/grab.jpg?oid=<id caméra>&size=1920x1080. Vide = pas de photo',
     passage: 'Fin du passage après (secondes sans lecture)',
@@ -1485,7 +1490,7 @@ export const fr: Messages = {
       'Les adresses configurées dans AgentDVR pour {{name}} cessent de fonctionner : il faudra les remplacer.',
     deleteTitle: 'Supprimer la caméra {{name}} ?',
     deleteInfo: "Ses lectures restent dans l'historique.",
-    docs: 'Configuration avec AgentDVR : docs/PLATES.md.',
+    docs: 'Configuration avec AgentDVR et Frigate : docs/PLATES.md.',
   },
   codes: {
     plateOutcome: {

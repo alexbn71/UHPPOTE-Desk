@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.5.0
+
+- Plates from Frigate: a plate camera can take the plates recognised by Frigate (through the same MQTT broker) and
+  open the gate for known vehicles; just write the Frigate camera name in the plate camera settings.
+
 ## 1.4.0
 
 - Door cameras: a photo of every swipe, exit button, remote opening and forced door (any still-image address, e.g.

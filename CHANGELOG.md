@@ -5,6 +5,19 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-27
+
+### Added
+- **Plates from Frigate through MQTT.** A plate camera can now be fed by [Frigate](https://frigate.video)'s own
+  licence plate recognition: new field *Frigate camera (MQTT)* in *Licence plates → Cameras*, with the camera name of
+  the Frigate configuration. The plates Frigate publishes on `frigate/tracked_object_update` (type `lpr`) and
+  `frigate/events` (`recognized_license_plate`) are readings of that camera, decided like the AgentDVR ones (owner,
+  permission, time profile, passages, photo, notifications, plate on the card swipe of the door). A plate already
+  taken for the same vehicle is ignored, a refined one is a new reading. Uses the broker of `MQTT_URL`; new variable
+  `MQTT_FRIGATE_TOPIC` (default `frigate`, empty = off); *System* shows the topic read. See
+  [docs/PLATES.md](docs/PLATES.md#frigate). Requested in #5. Tested with the automated tests and a real Frigate 0.18.4
+  (CPU) recognising two cars from a video; not yet with a real camera at a real gate.
+
 ## [1.4.0] - 2026-12-27
 
 ### Added

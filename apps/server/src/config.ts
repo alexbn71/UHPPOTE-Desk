@@ -68,6 +68,8 @@ export interface MqttConfig {
   doorControl: boolean
   /** Language of the entity names and event texts sent to Home Assistant. */
   language: Language
+  /** Topic prefix of Frigate (its plate recognitions are read from it); empty = not read. */
+  frigateTopic: string
 }
 
 function env(name: string, fallback: string): string {
@@ -100,6 +102,7 @@ function loadMqtt(): MqttConfig | null {
     discoveryPrefix: env('MQTT_DISCOVERY_PREFIX', 'homeassistant').replace(/\/+$/, ''),
     doorControl: bool('MQTT_DOOR_CONTROL', true),
     language: language as Language,
+    frigateTopic: (process.env.MQTT_FRIGATE_TOPIC ?? 'frigate').trim().replace(/\/+$/, ''),
   }
 }
 

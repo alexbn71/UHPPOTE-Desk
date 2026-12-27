@@ -1278,6 +1278,7 @@ export const it: Messages = {
     mqttConnected: 'connesso',
     mqttDisconnected: 'non connesso',
     mqttTopics: 'Topic',
+    mqttFrigate: 'Targhe da Frigate',
     mqttDoorControl: 'Apertura porte da Home Assistant',
     mqttAllowed: 'consentita',
     mqttNotAllowed: 'non consentita',
@@ -1399,7 +1400,7 @@ export const it: Messages = {
     serverAddressHint: 'Come lo raggiunge AgentDVR (es. http://192.168.178.61:8080)',
     title: 'Targhe',
     description:
-      'Veicoli fatti entrare dalle telecamere con lettura targhe (es. AgentDVR): letture con foto, targhe di persone e ospiti, telecamere.',
+      'Veicoli fatti entrare dalle telecamere con lettura targhe (es. AgentDVR, Frigate): letture con foto, targhe di persone e ospiti, telecamere.',
     tabReads: 'Letture',
     tabPlates: 'Targhe',
     tabReaders: 'Telecamere',
@@ -1431,6 +1432,10 @@ export const it: Messages = {
     door: 'Porta',
     doorHint: 'Aperta per le targhe autorizzate',
     snapshotUrl: 'Indirizzo della foto',
+    frigateCamera: 'Telecamera Frigate (MQTT)',
+    frigateCameraHint:
+      "Nome della telecamera nella configurazione di Frigate: le targhe che Frigate riconosce arrivano via MQTT (riconoscimento targhe di Frigate attivo, stesso broker di MQTT_URL). Vuoto per AgentDVR e gli altri software che chiamano l'indirizzo del lettore",
+    frigateCameraInvalid: 'Solo lettere, numeri, - e _',
     snapshotHint:
       'Immagine scattata a ogni lettura. AgentDVR: http://<server>:8090/grab.jpg?oid=<id telecamera>&size=1920x1080. Vuoto = nessuna foto',
     passage: 'Fine del passaggio dopo (secondi senza letture)',
@@ -1467,7 +1472,7 @@ export const it: Messages = {
     newKeyConfirm: 'Gli indirizzi configurati in AgentDVR per {{name}} smettono di funzionare: andranno sostituiti.',
     deleteTitle: 'Eliminare la telecamera {{name}}?',
     deleteInfo: 'Le sue letture restano nello storico.',
-    docs: 'Configurazione con AgentDVR: docs/PLATES.md.',
+    docs: 'Configurazione con AgentDVR e Frigate: docs/PLATES.md.',
   },
   codes: {
     plateOutcome: {

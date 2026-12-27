@@ -71,6 +71,7 @@ function config(dir: string): AppConfig {
       discoveryPrefix: 'homeassistant',
       doorControl: true,
       language: 'it',
+      frigateTopic: 'frigate',
     },
     publicUrl: null,
   }
@@ -430,6 +431,105 @@ describe('events and commands', () => {
     } finally {
       fake.clockOffsetMs = 0
     }
+  })
+
+  it('Frigate: a recognised plate opens the door of the readers of its camera, once per vehicle', async () => {
+    const personId = ctx.people.create({
+      code: 'FRIGATE1',
+      firstName: 'Mario',
+      lastName: 'Bianchi',
+      departmentId: null,
+      email: '',
+      phone: '',
+      notes: '',
+      pin: 0,
+      validFrom: '2020-01-01',
+      validTo: '2099-12-31',
+      active: true,
+      shiftId: null,
+    })
+    const door3 = ctx.controllers.doorByNumber(controllerId, 3)!
+    ctx.people.setPermissions(personId, [{ doorId: door3.id, profileId: null, firstCard: false }])
+    ctx.plates.addPlate(personId, 'FG123AB', '')
+    const reader = (name: string, frigateCamera: string, enabled = true) =>
+      ctx.plates.createReader({
+        name,
+        doorId: door3.id,
+        snapshotUrl: '',
+        frigateCamera,
+        passageSeconds: 0,
+        gateInput: 'open',
+        gateCycleSeconds: 60,
+        openDoor: true,
+        enabled,
+      }).reader
+    const gate = reader('Frigate gate', 'gate')
+    reader('Other camera', 'garden')
+    reader('Disabled', 'gate', false)
+    const reads = () => ctx.plates.reads({ limit: 50, offset: 0 }).rows
+    const before = fake.requestCount.get(OPEN_DOOR) ?? 0
+    const lpr = (plate: string, id: string, camera = 'gate') =>
+      ha.publishAsync(
+        'frigate/tracked_object_update',
+        JSON.stringify({
+          type: 'lpr',
+          id,
+          name: null,
+          plate,
+          score: 0.95,
+          camera,
+          timestamp: Date.now() / 1000,
+          plate_box: [917, 487, 1029, 529],
+        }),
+      )
+
+    await lpr('FG123AB', '1607123955.475377-aaaaaa')
+    await waitFor(() => (fake.requestCount.get(OPEN_DOOR) ?? 0) === before + 1)
+    expect(reads()[0]).toMatchObject({
+      readerId: gate.id,
+      plate: 'FG123AB',
+      personId,
+      outcome: 'granted',
+      opened: true,
+    })
+    // the same vehicle again, on both topics: ignored
+    await lpr('FG123AB', '1607123955.475377-aaaaaa')
+    await ha.publishAsync(
+      'frigate/events',
+      JSON.stringify({
+        type: 'update',
+        before: { id: '1607123955.475377-aaaaaa', camera: 'gate', recognized_license_plate: null },
+        after: {
+          id: '1607123955.475377-aaaaaa',
+          camera: 'gate',
+          label: 'car',
+          sub_label: ['Mario', 0.79],
+          recognized_license_plate: ['FG-123AB', 0.93],
+          recognized_license_plate_score: 0.93,
+        },
+      }),
+    )
+    // other cameras, other objects without the reader, other message types: nothing
+    await lpr('FG123AB', 'x-1', 'driveway')
+    await ha.publishAsync('frigate/tracked_object_update', JSON.stringify({ type: 'face', camera: 'gate', id: 'f' }))
+    await ha.publishAsync('frigate/events', 'not json')
+    // a new vehicle seen only on frigate/events: an unknown plate, recorded and refused
+    await ha.publishAsync(
+      'frigate/events',
+      JSON.stringify({
+        type: 'new',
+        after: { id: 'v2', camera: 'gate', label: 'car', recognized_license_plate: ['ZZ·999ZZ', 0.92] },
+      }),
+    )
+    await waitFor(() => reads().some((r) => r.plate === 'ZZ999ZZ'))
+    await new Promise((r) => setTimeout(r, 300))
+    const all = reads().filter((r) => r.plate === 'FG123AB' || r.plate === 'ZZ999ZZ')
+    expect(all.map((r) => [r.plate, r.readerName, r.outcome])).toEqual([
+      ['ZZ999ZZ', 'Frigate gate', 'unknown'],
+      ['FG123AB', 'Frigate gate', 'granted'],
+    ])
+    expect(fake.requestCount.get(OPEN_DOOR) ?? 0).toBe(before + 1)
+    expect(ctx.mqtt!.status()).toMatchObject({ frigateTopic: 'frigate' })
   })
 
   it('ignores commands for a deactivated door', async () => {

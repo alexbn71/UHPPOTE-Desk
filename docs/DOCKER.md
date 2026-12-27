@@ -82,6 +82,7 @@ All optional: without `MQTT_URL` the integration is off. Details in **[HOME-ASSI
 | `MQTT_LANGUAGE` | `en` | Language of the entity names and event texts: `en`, `it`, `es`, `fr`, `de`. |
 | `MQTT_BASE_TOPIC` | `uhppote-desk` | Prefix of the published topics. |
 | `MQTT_DISCOVERY_PREFIX` | `homeassistant` | Home Assistant discovery prefix (change it only if you changed it in Home Assistant). |
+| `MQTT_FRIGATE_TOPIC` | `frigate` | MQTT topic prefix of [Frigate](PLATES.md#frigate): the plates it recognises are read from `<prefix>/tracked_object_update` and `<prefix>/events`. Empty = Frigate is not read. |
 
 ### Data folder owner
 

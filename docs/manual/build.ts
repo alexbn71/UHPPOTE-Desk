@@ -547,6 +547,14 @@ const camera = await call<{ key: string }>('POST', '/plate-readers', {
   passageSeconds: 0,
   openDoor: true,
 })
+await call('POST', '/plate-readers', {
+  name: 'Driveway (Frigate)',
+  doorId: door(1),
+  frigateCamera: 'driveway',
+  snapshotUrl: '',
+  passageSeconds: 30,
+  openDoor: true,
+})
 await call('POST', '/plates', { plate: 'FG456HJ', personId: rossi.id, note: 'Company car' })
 await call('POST', '/plates', { plate: 'LM789NP', personId: smith.id })
 for (const plate of ['FG456HJ', 'ZZ999ZZ', 'LM789NP', 'AB123CD']) {

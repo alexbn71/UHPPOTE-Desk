@@ -16,7 +16,14 @@ interface SystemInfo {
   interfaces: { name: string; address: string; netmask: string }[]
   uhppote: { bindAddress: string; broadcast: string; listen: string; listenerPublic: string | null; timeoutMs: number }
   counts: { people: number; cards: number; events: number; controllers: number }
-  mqtt: { enabled: boolean; connected: boolean; broker: string | null; baseTopic: string | null; doorControl: boolean }
+  mqtt: {
+    enabled: boolean
+    connected: boolean
+    broker: string | null
+    baseTopic: string | null
+    doorControl: boolean
+    frigateTopic?: string | null
+  }
 }
 
 export function SystemPage() {
@@ -108,6 +115,8 @@ export function SystemPage() {
                     </Text>,
                   )}
                   {row(t('system.mqttTopics'), `${d.mqtt.baseTopic}/#`, true)}
+                  {d.mqtt.frigateTopic &&
+                    row(t('system.mqttFrigate'), `${d.mqtt.frigateTopic}/tracked_object_update`, true)}
                   {row(
                     t('system.mqttDoorControl'),
                     t(d.mqtt.doorControl ? 'system.mqttAllowed' : 'system.mqttNotAllowed'),

@@ -529,4 +529,12 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX plate_reads_door ON plate_reads(door_id, at);
     `,
   },
+  {
+    id: 15,
+    name: 'plate readers fed by Frigate through MQTT',
+    sql: /* sql */ `
+      -- Frigate camera whose plate recognitions (MQTT) are readings of this reader, empty = none
+      ALTER TABLE plate_readers ADD COLUMN frigate_camera TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]

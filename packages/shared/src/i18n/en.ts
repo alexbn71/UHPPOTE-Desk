@@ -1273,6 +1273,7 @@ export const en = {
     mqttConnected: 'connected',
     mqttDisconnected: 'not connected',
     mqttTopics: 'Topics',
+    mqttFrigate: 'Frigate plates',
     mqttDoorControl: 'Door opening from Home Assistant',
     mqttAllowed: 'allowed',
     mqttNotAllowed: 'not allowed',
@@ -1394,7 +1395,7 @@ export const en = {
     serverAddressHint: 'As AgentDVR reaches it (e.g. http://192.168.178.61:8080)',
     title: 'Licence plates',
     description:
-      'Vehicles let in by plate-reading cameras (e.g. AgentDVR): readings with photo, plates of people and guests, cameras.',
+      'Vehicles let in by plate-reading cameras (e.g. AgentDVR, Frigate): readings with photo, plates of people and guests, cameras.',
     tabReads: 'Readings',
     tabPlates: 'Plates',
     tabReaders: 'Cameras',
@@ -1426,6 +1427,10 @@ export const en = {
     door: 'Door',
     doorHint: 'Opened for authorised plates',
     snapshotUrl: 'Photo address',
+    frigateCamera: 'Frigate camera (MQTT)',
+    frigateCameraHint:
+      'Name of the camera in the Frigate configuration: the plates Frigate recognises on it arrive through MQTT (Frigate licence plate recognition on, same broker as MQTT_URL). Empty for AgentDVR and the other software that calls the reader address',
+    frigateCameraInvalid: 'Letters, numbers, - and _ only',
     snapshotHint:
       'Still image taken at every reading. AgentDVR: http://<server>:8090/grab.jpg?oid=<camera id>&size=1920x1080. Empty = no photo',
     passage: 'End of the passage after (seconds without readings)',
@@ -1461,7 +1466,7 @@ export const en = {
     newKeyConfirm: 'The addresses configured in AgentDVR for {{name}} stop working: you will have to replace them.',
     deleteTitle: 'Delete the camera {{name}}?',
     deleteInfo: 'Its readings stay in the history.',
-    docs: 'Setup with AgentDVR: docs/PLATES.md.',
+    docs: 'Setup with AgentDVR and Frigate: docs/PLATES.md.',
   },
   codes: {
     plateOutcome: {

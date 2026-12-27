@@ -11,6 +11,7 @@ import type { MqttConfig } from '../config.js'
 import type { ControllerRecord, ControllerRepo } from '../db/repos.js'
 import type { ControllerGateway } from '../gateway/gateway.js'
 import { isRecentEvent } from './events.js'
+import { frigatePlate, type FrigatePlate } from './frigate.js'
 
 /** Node id in the discovery topics: lets us find (and remove) our own retained configs. */
 const NODE_ID = 'uhppote_desk'
@@ -36,6 +37,8 @@ export interface MqttStatus {
   broker: string | null
   baseTopic: string | null
   doorControl: boolean
+  /** Topic prefix of Frigate whose plate recognitions are read; null = not read. */
+  frigateTopic: string | null
 }
 
 /**
@@ -52,6 +55,9 @@ export interface MqttStatus {
  * - `<serial>/door/<n>/open`         command: any payload opens the door
  * - `<serial>/door/<n>/mode`         door control mode: controlled, normally_open, normally_closed (retained)
  * - `<serial>/door/<n>/mode/set`     command: sets the door mode (saved like a change from the Doors page)
+ *
+ * From Frigate (prefix MQTT_FRIGATE_TOPIC, default `frigate`), the recognised plates are readings of the plate
+ * readers linked to the camera: `frigate/tracked_object_update` (type `lpr`) and `frigate/events`.
  *
  * Home Assistant gets one device per controller and one per door (linked to its controller).
  */
@@ -73,6 +79,8 @@ export class MqttService {
       logger?: Logger | undefined
       /** Sets the controller clock to the server time (HealthService.syncTime), with audit details. */
       syncTime?: ((controllerId: number, details: Record<string, unknown>) => Promise<unknown>) | undefined
+      /** A plate recognised by Frigate (PlateService.frigateRead). */
+      frigatePlate?: ((p: FrigatePlate) => Promise<unknown>) | undefined
     },
   ) {
     this.t = translator(config.language)
@@ -89,6 +97,7 @@ export class MqttService {
       broker: redactUrl(this.config.url),
       baseTopic: this.config.baseTopic,
       doorControl: this.config.doorControl,
+      frigateTopic: this.config.frigateTopic || null,
     }
   }
 
@@ -148,6 +157,9 @@ export class MqttService {
           `${base}/+/door/+/open`,
           `${base}/+/door/+/mode/set`,
           `${base}/+/sync_time`,
+          ...(this.config.frigateTopic
+            ? [`${this.config.frigateTopic}/tracked_object_update`, `${this.config.frigateTopic}/events`]
+            : []),
         ],
         { qos: 1 },
       )
@@ -159,6 +171,19 @@ export class MqttService {
   }
 
   private onMessage(topic: string, payload: Buffer): void {
+    const frigate = this.config.frigateTopic
+    if (frigate && topic.startsWith(`${frigate}/`)) {
+      const kind = topic.slice(frigate.length + 1)
+      if (kind !== 'tracked_object_update' && kind !== 'events') return
+      const p = frigatePlate(kind, payload)
+      if (p && this.opts.frigatePlate)
+        this.opts
+          .frigatePlate(p)
+          .catch((err: Error) =>
+            this.opts.logger?.warn?.(`MQTT: Frigate plate ${p.plate} (${p.camera}): ${err.message}`),
+          )
+      return
+    }
     const prefix = this.config.discoveryPrefix
     if (topic.startsWith(`${prefix}/`) && topic.endsWith('/config')) {
       if (payload.length > 0) this.retainedConfigs.add(topic)

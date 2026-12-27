@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify'
 import { requireRole } from '../auth/auth.js'
 import type { AppContext } from '../context.js'
 
-export const APP_VERSION = '1.4.0'
+export const APP_VERSION = '1.5.0'
 
 /**
  * Entry bundle of the web build being served (e.g. `index-Dj_MWMRy.js`): it changes at every build, unlike
@@ -56,6 +56,7 @@ export function registerSystemRoutes(app: FastifyInstance, ctx: AppContext): voi
         broker: null,
         baseTopic: null,
         doorControl: false,
+        frigateTopic: null,
       },
     }
   })
