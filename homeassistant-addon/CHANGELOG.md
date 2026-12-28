@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.5.1
+
+- Fixed: the event collection no longer stops for good at an event the controller cannot return; such events are
+  skipped, and the events still on the controller are downloaded after the update.
+
 ## 1.5.0
 
 - Plates from Frigate: a plate camera can take the plates recognised by Frigate (through the same MQTT broker) and

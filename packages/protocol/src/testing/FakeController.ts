@@ -147,6 +147,8 @@ export class FakeController {
   /** Index of the first event still stored. */
   private firstEventIndex = 1
   private nextEventIndex = 1
+  /** Indexes answered as "not present" although below the last one (seen on real controllers, issue #6). */
+  missingEvents = new Set<number>()
   eventIndexBookmark = 0
   recordSpecialEvents = false
   pcControl = false
@@ -791,7 +793,7 @@ export class FakeController {
           this.writeEvent(w, this.events.at(-1)!)
         } else if (index < this.firstEventIndex) {
           w.u32(8, index).u8(12, EventType.Overwritten)
-        } else if (index <= this.lastEventIndex) {
+        } else if (index <= this.lastEventIndex && !this.missingEvents.has(index)) {
           this.writeEvent(w, this.events[index - this.firstEventIndex]!)
         }
         return w.buf

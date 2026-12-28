@@ -86,6 +86,7 @@ interface ControllerRow {
   last_seen_at: string | null
   last_collected_index: number
   event_epoch: number
+  missing_events: number
 }
 
 interface DoorRow {
@@ -131,6 +132,7 @@ function mapController(r: ControllerRow): ControllerRecord {
     firmware: r.firmware,
     lastSeenAt: r.last_seen_at,
     lastCollectedIndex: r.last_collected_index,
+    missingEvents: r.missing_events,
     eventEpoch: r.event_epoch,
   }
 }
@@ -217,9 +219,17 @@ export class ControllerRepo {
     ])
   }
 
+  /** Counts the events skipped because the controller cannot return them. */
+  addMissingEvents(id: number, n: number): void {
+    this.db.run('UPDATE controllers SET missing_events = missing_events + ? WHERE id = ?', [n, id])
+  }
+
   /** The controller restarted its event numbering: new epoch, index reset. */
   startNewEventEpoch(id: number): number {
-    this.db.run('UPDATE controllers SET last_collected_index = 0, event_epoch = event_epoch + 1 WHERE id = ?', [id])
+    this.db.run(
+      'UPDATE controllers SET last_collected_index = 0, missing_events = 0, event_epoch = event_epoch + 1 WHERE id = ?',
+      [id],
+    )
     return this.get(id)!.eventEpoch
   }
 

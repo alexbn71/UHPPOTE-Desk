@@ -56,9 +56,10 @@ function config(dir: string): AppConfig {
   }
 }
 
+const warnings: string[] = []
 const quiet = {
   info: () => undefined,
-  warn: () => undefined,
+  warn: (m: string) => void warnings.push(m),
   error: (m: string) => console.error(m),
   debug: () => undefined,
 }
@@ -341,6 +342,53 @@ describe('events', () => {
     })
     const denied = (await api('GET', '/events?granted=false')).json().rows as { index: number; reason: number }[]
     expect(denied.find((e) => e.index === missed[1]!.index)?.reason).toBe(Reason.NoAccessRights)
+  })
+
+  it('an event the controller cannot return is skipped, the collection goes on (#6)', async () => {
+    await ctx.eventService.collect(controllerId)
+    const saved = { ...fake.listener }
+    fake.listener = { address: '0.0.0.0', port: 0, interval: 0 }
+    try {
+      const evs = [1, 3, 1, 3, 1, 3].map((door) => fake.swipe(CARD, door))
+      const hole = [evs[1]!.index, evs[2]!.index, evs[4]!.index]
+      hole.forEach((i) => fake.missingEvents.add(i))
+      const before = ctx.controllers.get(controllerId)!.missingEvents
+      warnings.length = 0
+
+      const r = (await api('POST', `/controllers/${controllerId}/collect`)).json()
+      expect(r).toMatchObject({ collected: 3, missing: 3, to: evs[5]!.index })
+      expect(ctx.controllers.get(controllerId)!.lastCollectedIndex).toBe(evs[5]!.index)
+      expect(ctx.controllers.get(controllerId)!.missingEvents).toBe(before + 3)
+      const epoch = ctx.controllers.get(controllerId)!.eventEpoch
+      for (const ev of evs) expect(ctx.events.exists(controllerId, epoch, ev.index)).toBe(!hole.includes(ev.index))
+      // one line for the whole collection
+      expect(warnings.filter((w) => w.includes('not present'))).toEqual([
+        `controller ${SERIAL}: 3 event(s) not present on the controller, skipped: ${hole[0]}-${hole[1]}, ${hole[2]}`,
+      ])
+      const info = (await api('GET', `/controllers/${controllerId}/info`)).json()
+      expect(info.collected).toEqual({ index: evs[5]!.index, missing: before + 3 })
+      expect(
+        (await api('GET', '/controllers')).json().find((c: { id: number }) => c.id === controllerId),
+      ).toMatchObject({ lastCollectedIndex: evs[5]!.index, missingEvents: before + 3 })
+
+      // the newest event not readable yet: the collection stops before it and reads it the next time
+      const newest = fake.swipe(CARD, 1)
+      fake.missingEvents.add(newest.index)
+      expect((await api('POST', `/controllers/${controllerId}/collect`)).json()).toMatchObject({
+        collected: 0,
+        missing: 0,
+      })
+      expect(ctx.controllers.get(controllerId)!.lastCollectedIndex).toBe(evs[5]!.index)
+      fake.missingEvents.delete(newest.index)
+      expect((await api('POST', `/controllers/${controllerId}/collect`)).json()).toMatchObject({ collected: 1 })
+      expect(ctx.controllers.get(controllerId)!.lastCollectedIndex).toBe(newest.index)
+    } finally {
+      fake.listener = saved
+      fake.missingEvents.clear()
+    }
+    // pushes go on from there: the next event follows the last collected one
+    const next = fake.swipe(CARD, 1)
+    await waitFor(() => ctx.controllers.get(controllerId)!.lastCollectedIndex === next.index)
   })
 
   it('unknown card offered for registration', async () => {

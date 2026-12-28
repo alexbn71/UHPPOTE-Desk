@@ -5,7 +5,9 @@ import {
   Reason,
   type ControllerEvent,
   type ControllerStatus,
+  type ControllerTarget,
   type Logger,
+  type UhppoteClient,
 } from '@uhppote-desk/protocol'
 import type { ControllerRepo, EventRepo } from '../db/repos.js'
 import type { ControllerGateway } from '../gateway/gateway.js'
@@ -36,12 +38,34 @@ export function isRecentEvent(e: Pick<EventDto, 'timestamp'>, now = Date.now()):
   return !e.timestamp || now - parseLocal(e.timestamp).getTime() <= RECENT_EVENT_MS
 }
 
+/**
+ * Readings of an event that the controller answers "not present" for, below its last index, before it is skipped:
+ * some controllers have such holes and never return them (issue #6), a lost reply is retried.
+ */
+export const MISSING_EVENT_ATTEMPTS = 3
+const MISSING_RETRY_MS = 200
+
 export interface CollectResult {
   controllerId: number
   collected: number
+  /** Overwritten in the controller's ring buffer. */
   skipped: number
+  /** Not present on the controller although below its last index. */
+  missing: number
   from: number
   to: number
+}
+
+/** "5, 8-12, 20" from sorted indexes. */
+function ranges(indexes: number[]): string {
+  const out: string[] = []
+  for (let i = 0; i < indexes.length; i++) {
+    let j = i
+    while (j + 1 < indexes.length && indexes[j + 1] === indexes[j]! + 1) j++
+    out.push(i === j ? String(indexes[i]) : `${indexes[i]}-${indexes[j]}`)
+    i = j
+  }
+  return out.join(', ')
 }
 
 /**
@@ -231,6 +255,19 @@ export class EventService {
    * Downloads from the controller all the events after the last one collected.
    * Only one collection at a time per controller.
    */
+  /** Reads again an event the controller answered "not present" for; null if it is still missing. */
+  private async readMissing(client: UhppoteClient, target: ControllerTarget, index: number) {
+    for (let n = 1; n < MISSING_EVENT_ATTEMPTS; n++) {
+      await new Promise((r) => setTimeout(r, MISSING_RETRY_MS))
+      try {
+        return await client.getEvent(target, index)
+      } catch (err) {
+        if (!(err instanceof NotFoundError)) throw err
+      }
+    }
+    return null
+  }
+
   collect(controllerId: number): Promise<CollectResult> {
     const existing = this.running.get(controllerId)
     if (existing) return existing
@@ -262,27 +299,45 @@ export class EventService {
 
         let collected = 0
         let skipped = 0
-        for (let i = start; i <= last; i++) {
-          if (this.events.exists(c.id, epoch, i)) {
-            this.controllers.setCollectedIndex(c.id, i)
-            continue
-          }
-          try {
-            const ev = await client.getEvent(target, i)
-            this.store(c.id, epoch, ev)
-            collected++
-          } catch (err) {
-            if (err instanceof EventOverwrittenError) {
-              skipped++
-            } else if (err instanceof NotFoundError) {
-              break
-            } else {
-              throw err
+        const missing: number[] = []
+        try {
+          for (let i = start; i <= last; i++) {
+            if (this.events.exists(c.id, epoch, i)) {
+              this.controllers.setCollectedIndex(c.id, i)
+              continue
             }
+            try {
+              const ev = await client.getEvent(target, i)
+              this.store(c.id, epoch, ev)
+              collected++
+            } catch (err) {
+              if (err instanceof EventOverwrittenError) {
+                skipped++
+              } else if (err instanceof NotFoundError) {
+                // the newest event may not be readable yet: the next collection starts from it
+                if (i === last) break
+                // inside a hole (the previous index was missing too) one reading is enough
+                const ev = missing.at(-1) === i - 1 ? null : await this.readMissing(client, target, i)
+                if (ev) {
+                  this.store(c.id, epoch, ev)
+                  collected++
+                } else {
+                  missing.push(i)
+                  this.controllers.addMissingEvents(c.id, 1)
+                }
+              } else {
+                throw err
+              }
+            }
+            this.controllers.setCollectedIndex(c.id, i)
           }
-          this.controllers.setCollectedIndex(c.id, i)
+        } finally {
+          if (missing.length)
+            this.opts.logger?.warn?.(
+              `controller ${c.serial}: ${missing.length} event(s) not present on the controller, skipped: ${ranges(missing)}`,
+            )
         }
-        return { controllerId, collected, skipped, from: start, to: last }
+        return { controllerId, collected, skipped, missing: missing.length, from: start, to: last }
       },
       { audit: false },
     )

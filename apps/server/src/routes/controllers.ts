@@ -146,7 +146,10 @@ export function registerControllerRoutes(app: FastifyInstance, ctx: AppContext):
         const doors = []
         for (let d = 1; d <= 4; d++) doors.push(await client.getDoorControl(t, d))
         ctx.controllers.markSeen(id, localDateTime(), device.version)
-        return { device, time, status, listener, cards, eventIndex, antipassback, doors }
+        // how far the event collection got, next to the controller's last event: a stuck collection shows here
+        const c = ctx.controllers.get(id)!
+        const collected = { index: c.lastCollectedIndex, missing: c.missingEvents }
+        return { device, time, status, listener, cards, eventIndex, antipassback, doors, collected }
       },
       { audit: false },
     )

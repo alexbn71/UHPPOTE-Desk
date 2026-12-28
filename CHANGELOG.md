@@ -5,6 +5,19 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-28
+
+### Fixed
+- **Event collection stuck at an event the controller cannot return.** When a controller answered "not present" for
+  an index below its last event (a hole in its numbering, seen on some boards), the collection stopped there for good,
+  silently: newer events still arrived by push, but the ones lost in between were never downloaded and every push
+  started a collection that stopped at the same place. Such an event is now read again a couple of times and then
+  skipped, and the collection goes on; only the newest event, which may not be written yet, still waits for the next
+  collection. One warning per collection lists the skipped indexes, and *Controllers → Diagnostics* shows a new row
+  *Events collected* (up to which index, and how many were skipped), next to the last event of the controller.
+  Controllers stuck by this catch up by themselves after the update. Reported in #6. Tested with the automated tests
+  and the simulated controller (a hole of 490 events and a single one); not on a real controller with such holes.
+
 ## [1.5.0] - 2026-12-27
 
 ### Added

@@ -72,6 +72,8 @@ interface Info {
   eventIndex: number
   antipassback: number
   doors: { door: number; mode: number; delay: number }[]
+  /** How far the event collection got (index) and the events skipped as not present on the controller. */
+  collected: { index: number; missing: number }
 }
 
 function Diagnostics({ id, enabled }: { id: number; enabled: boolean }) {
@@ -147,10 +149,13 @@ function Diagnostics({ id, enabled }: { id: number; enabled: boolean }) {
               loading={busy === 'collect'}
               onClick={() =>
                 void action('collect', async () => {
-                  const r = await api.post<{ collected: number; skipped: number }>(`/controllers/${id}/collect`)
-                  return r.skipped
+                  const r = await api.post<{ collected: number; skipped: number; missing: number }>(
+                    `/controllers/${id}/collect`,
+                  )
+                  const text = r.skipped
                     ? t('controllerDetail.collectedSkipped', { n: r.collected, skipped: r.skipped })
                     : t('controllerDetail.collected', { n: r.collected })
+                  return r.missing ? `${text} ${t('controllerDetail.collectedMissing', { n: r.missing })}` : text
                 })
               }
             >
@@ -188,6 +193,12 @@ function Diagnostics({ id, enabled }: { id: number; enabled: boolean }) {
                             time: fmtDateTime(d.status.event.timestamp),
                           })
                         : t('common.none'),
+                    ],
+                    [
+                      t('controllerDetail.collectedUpTo'),
+                      d.collected.missing
+                        ? t('controllerDetail.collectedUpToMissing', d.collected)
+                        : t('controllerDetail.collectedUpToValue', d.collected),
                     ],
                     [t('controllerDetail.bookmark'), d.eventIndex],
                     [

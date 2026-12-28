@@ -537,4 +537,12 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE plate_readers ADD COLUMN frigate_camera TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: 16,
+    name: 'events the controller cannot return',
+    sql: /* sql */ `
+      -- events skipped by the collection because the controller answers "not present" (current epoch)
+      ALTER TABLE controllers ADD COLUMN missing_events INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ]

@@ -480,6 +480,8 @@ export interface ControllerDto {
   firmware: string | null
   lastSeenAt: string | null
   lastCollectedIndex: number
+  /** Events skipped by the collection because the controller answers "not present" for them. */
+  missingEvents: number
   online: boolean
   doors: DoorDto[]
 }

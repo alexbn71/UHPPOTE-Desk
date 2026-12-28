@@ -593,7 +593,7 @@
 
   <h3>Controller page — Diagnostics</h3>
   <figure><img src="shots/controller-diagnostics.png"><figcaption><b>Figure 26</b> — Diagnostics: everything read live from the controller.</figcaption></figure>
-  <p>Read directly from the controller: serial number, IP, gateway, MAC, firmware version and date, controller time, number of stored cards, last event, download bookmark, event listener (where the controller sends its events), anti-passback and system error. The <b>Doors</b> table shows mode, opening delay, sensor and relay of each door, as stored in the controller.</p>
+  <p>Read directly from the controller: serial number, IP, gateway, MAC, firmware version and date, controller time, number of stored cards, last event, download bookmark, event listener (where the controller sends its events), anti-passback and system error. <i>Events collected</i> shows how far UHPPOTE Desk has downloaded the events, next to the last event of the controller: an event the controller answers as not present although newer ones exist (a hole in its numbering, seen on some boards) is skipped after a few attempts and counted here. The <b>Doors</b> table shows mode, opening delay, sensor and relay of each door, as stored in the controller.</p>
   <ul>
     <li><span class="ui">Read again from controller</span> refreshes the data.</li>
     <li><span class="ui">Synchronise time</span> sets the controller clock to the server time. This also happens automatically when the drift exceeds 30 seconds: the clock is checked at every status poll, so a controller that lost its time in a power cut, or a daylight saving change, is corrected within seconds (the time zone is the server's, <code>TZ</code>).</li>
