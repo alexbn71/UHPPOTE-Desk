@@ -420,7 +420,7 @@
     <li><b>Person</b> or <b>Card number</b>;</li>
     <li><b>Outcome</b> — granted or denied only.</li>
   </ul>
-  <p>Each row shows date and time (controller time), controller, door with direction arrow (↘ in, ↗ out), type (Card, Door, Alarm), person or card, outcome, reason and the index of the event in the controller memory. <span class="ui">Export CSV</span> downloads the filtered events in the current language, ready for Excel.</p>
+  <p>Each row shows date and time (controller time), controller, door with direction arrow (↘ in, ↗ out), type (Card, Door, Alarm), person or card (with the description of the card below, if it has one), outcome, reason and the index of the event in the controller memory. <span class="ui">Export CSV</span> downloads the filtered events in the current language, ready for Excel.</p>
   <p>When some events of the page have a photo or a plate, a last column <span class="ui">Camera</span> appears (also in <span class="ui">Latest events</span> on the dashboard): the plate read with the card swipe and a camera icon, <span class="ui">Show the photo</span>, that opens the photo taken by the door camera (see <a href="#doors">Doors</a>).</p>
   <div class="box note"><b>Where events come from</b><p>Events arrive in real time from the controllers and are also downloaded automatically every few minutes and whenever a controller comes back online, so the history is complete even after network or server outages. The controller memory is circular: if a controller stays disconnected so long that its memory fills up, the oldest events are overwritten.</p></div>
 
@@ -498,6 +498,7 @@
   <h3>Cards of a person</h3>
   <figure class="narrow"><img src="shots/person-cards.png"><figcaption><b>Figure 16</b> — Cards tab.</figcaption></figure>
   <p>Type the 8-digit card number and <span class="ui">Add</span>, or use <b>Capture from a reader</b>: swipe the new card on any reader and it appears among the unknown cards read in the last 10 minutes; click it to assign it. A person can have several cards.</p>
+  <p>Each card can have a <b>Description</b> (up to 100 characters) that tells it apart from the other cards of the same person: the colour of a key fob, the vehicle a windscreen tag is on, the serial number printed on the card. Type it when adding the card or directly in the list: it is saved when you leave the field. With <span class="ui">Lost</span> the new card takes the description of the lost one, which can be changed in the same window.</p>
   <ul>
     <li><span class="ui">Lost</span> — replaces a lost card: the old one is marked as lost and removed from the controllers, the new number gets the same permissions immediately.</li>
     <li><b>Delete</b> — removes the card from the database and from every controller.</li>
@@ -513,6 +514,7 @@
     <tr><td>Last name</td><td><code>last name</code>, <code>lastname</code>, <code>name</code>, <code>cognome</code></td><td>required</td></tr>
     <tr><td>First name</td><td><code>first name</code>, <code>firstname</code>, <code>nome</code></td><td></td></tr>
     <tr><td>Card</td><td><code>card</code>, <code>card id</code>, <code>card number</code>, <code>tessera</code></td><td>card number (Wiegand-26: 8 digits; longer formats: up to 10)</td></tr>
+    <tr><td>Card description</td><td><code>card description</code>, <code>card notes</code>, <code>descrizione tessera</code></td><td>optional, up to 100 characters; also updates the description of a card the person already has</td></tr>
     <tr><td>Department</td><td><code>department</code>, <code>reparto</code></td><td>created if missing; sub-departments with <code>\</code>, e.g. <code>Production\Assembly</code></td></tr>
   </table>
   <p>The result shows how many people and cards were created or updated, and the rows with errors. Imported people have no permissions: assign them afterwards, for example with the bulk assignment of the <a href="#permissions">Permissions</a> page. An export of the original Windows software can usually be imported directly.</p>
@@ -523,6 +525,7 @@
   <h2 id="cards">13 · Cards</h2>
   <figure><img src="shots/cards.png"><figcaption><b>Figure 18</b> — All registered cards.</figcaption></figure>
   <p>All the cards known to the application, assigned or free, with status (Active, Lost, Disabled) and registration date. Filter <span class="ui">Free</span> to see the cards not yet given to anybody; a free card can be assigned from the list.</p>
+  <p>The <b>Description</b> column can be edited directly in the list, and the search looks in it as well as in the number. The description is shown under the person in the event history, on the monitor, in the CSV export and in the webhooks: when a card is lost you can ask which colours are left instead of having every card swiped.</p>
   <ul>
     <li><b>Cards read but not registered (last hour)</b> — every unknown card swiped on any reader appears here: click it to register it, as a free card or directly assigned to a person. Cards of every Wiegand format can be registered: Wiegand-26 numbers are shown with facility and code.</li>
     <li><b>Batch registration</b> — registers a whole range of numbers as free cards (up to 1000), e.g. a new box of cards with consecutive numbers.</li>

@@ -18,7 +18,8 @@ import { IconSearch } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CardDto } from '@uhppote-desk/shared'
+import { CARD_DESCRIPTION_MAX, type CardDto } from '@uhppote-desk/shared'
+import { CardDescriptionInput } from '../components/CardDescription'
 import { PageHeader } from '../components/common'
 import { api, notifyError, notifyOk, notifyPush } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -63,22 +64,32 @@ export function CardsPage() {
 
   const register = (number: number) => {
     let personId: string | null = null
+    let description = ''
     modals.openConfirmModal({
       title: t('cards.registerTitle', { n: number }),
       children: (
-        <Select
-          label={t('cards.registerAssign')}
-          description={t('cards.registerAssignHint')}
-          searchable
-          clearable
-          data={personOptions}
-          onChange={(v) => (personId = v)}
-        />
+        <Stack>
+          <Select
+            label={t('cards.registerAssign')}
+            description={t('cards.registerAssignHint')}
+            searchable
+            clearable
+            data={personOptions}
+            onChange={(v) => (personId = v)}
+          />
+          <TextInput
+            label={t('cards.colDescription')}
+            description={t('cards.descriptionHint')}
+            placeholder={t('cards.descriptionPlaceholder')}
+            maxLength={CARD_DESCRIPTION_MAX}
+            onChange={(e) => (description = e.currentTarget.value)}
+          />
+        </Stack>
       ),
       labels: { confirm: t('cards.registerConfirm'), cancel: t('common.cancel') },
       onConfirm: () =>
         api
-          .post<PushResult>('/cards', { number, personId: personId ? Number(personId) : null })
+          .post<PushResult>('/cards', { number, personId: personId ? Number(personId) : null, description })
           .then((r) => {
             notifyOk(t('cards.registered', { n: number }))
             notifyPush(r)
@@ -188,16 +199,18 @@ export function CardsPage() {
           <TextInput
             leftSection={<IconSearch size={16} />}
             placeholder={t('cards.searchPlaceholder')}
+            w={300}
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
           />
         </Group>
-        <Table.ScrollContainer minWidth={600}>
+        <Table.ScrollContainer minWidth={800}>
           <Table>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>{t('cards.colNumber')}</Table.Th>
                 <Table.Th>{t('cards.colAssigned')}</Table.Th>
+                <Table.Th>{t('cards.colDescription')}</Table.Th>
                 <Table.Th>{t('cards.colStatus')}</Table.Th>
                 <Table.Th>{t('cards.colRegistered')}</Table.Th>
               </Table.Tr>
@@ -220,6 +233,9 @@ export function CardsPage() {
                     ) : (
                       (c.personName ?? '—')
                     )}
+                  </Table.Td>
+                  <Table.Td miw={220}>
+                    <CardDescriptionInput card={c} readOnly={!can('operator')} onSaved={refresh} />
                   </Table.Td>
                   <Table.Td>
                     <Badge color={STATUS_COLOR[c.status]} variant="light">

@@ -30,7 +30,7 @@ UHPPOTE Desk is an independent project and is not affiliated with uhppoted or wi
 
 ## Features
 
-Controller discovery and configuration, **import from controllers already used with the original software** ([docs/MIGRATION.md](docs/MIGRATION.md)), people/cards/permissions with automatic synchronisation, time profiles, scheduled tasks, interlock, anti-passback, keypads and door passcodes, first card, remote door opening, live monitor with photos, event history, attendance (shifts, holidays, leave, manual punches, reports), operators with roles and an audit log.
+Controller discovery and configuration, **import from controllers already used with the original software** ([docs/MIGRATION.md](docs/MIGRATION.md)), people/cards/permissions with automatic synchronisation (each card with its own description, e.g. the colour of a key fob, shown in the event history), time profiles, scheduled tasks, interlock, anti-passback, keypads and door passcodes, first card, remote door opening, live monitor with photos, event history, attendance (shifts, holidays, leave, manual punches, reports), operators with roles and an audit log.
 
 **Home Assistant** integration over MQTT with automatic discovery: door, lock and controller states, access events for automations, and *Open* buttons — see [docs/HOME-ASSISTANT.md](docs/HOME-ASSISTANT.md).
 

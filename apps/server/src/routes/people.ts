@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isValidCardNumber } from '@uhppote-desk/protocol'
 import {
   bulkPermissionsSchema,
+  CARD_DESCRIPTION_MAX,
   cardInputSchema,
   departmentInputSchema,
   idParam,
@@ -188,7 +189,7 @@ export function registerPeopleRoutes(app: FastifyInstance, ctx: AppContext): voi
   app.post('/cards', operator, async (req) => {
     const b = cardInputSchema.parse(req.body)
     if (!isValidCardNumber(b.number)) throw new HttpError(400, 'invalidCardNumber')
-    const id = ctx.people.createCard(b.number, b.personId, b.status)
+    const id = ctx.people.createCard(b.number, b.personId, b.status, b.description ?? '')
     ctx.audit.log(req.user, 'create-card', `card:${b.number}`, b)
     return { id, pushErrors: b.personId ? await push(req, b.personId) : [] }
   })
@@ -199,7 +200,7 @@ export function registerPeopleRoutes(app: FastifyInstance, ctx: AppContext): voi
     const old = ctx.people.card(id)
     if (!old) throw new HttpError(404, 'cardNotFound')
     if (old.number !== b.number) throw new HttpError(400, 'cardNumberImmutable')
-    ctx.people.updateCard(id, b.personId, b.status)
+    ctx.people.updateCard(id, b.personId, b.status, b.description)
     ctx.audit.log(req.user, 'update-card', `card:${b.number}`, b)
     // card disabled or no longer assigned: remove it; otherwise it follows the permissions of its (new) holder
     const removed = b.status !== 'active' || b.personId === null ? [b.number] : []
@@ -224,16 +225,21 @@ export function registerPeopleRoutes(app: FastifyInstance, ctx: AppContext): voi
     if (!isValidCardNumber(b.newNumber)) throw new HttpError(400, 'invalidCardNumber')
     const newId = ctx.db.tx(() => {
       ctx.people.updateCard(id, old.personId, 'lost')
-      return ctx.people.createCard(b.newNumber, old.personId, 'active')
+      return ctx.people.createCard(b.newNumber, old.personId, 'active', b.description ?? old.description)
     })
-    ctx.audit.log(req.user, 'replace-card', `card:${old.number}`, { newNumber: b.newNumber, personId: old.personId })
+    ctx.audit.log(req.user, 'replace-card', `card:${old.number}`, {
+      newNumber: b.newNumber,
+      personId: old.personId,
+      ...(b.description !== undefined && { description: b.description }),
+    })
     return { id: newId, pushErrors: await push(req, old.personId, [old.number]) }
   })
 
   // --- import CSV --------------------------------------------------------------
 
   /**
-   * People import: columns (with a header row) employee number; last name; first name; card; department.
+   * People import: columns (with a header row) employee number; last name; first name; card; card description;
+   * department.
    * The department can be a path separated by "\" (e.g. "Sales\Export"), as in the original software.
    */
   app.post('/people/import', operator, async (req) => {
@@ -247,6 +253,7 @@ export function registerPeopleRoutes(app: FastifyInstance, ctx: AppContext): voi
     const cLast = col('cognome', 'lastname', 'last name', 'name', 'nome completo')
     const cFirst = col('nome', 'firstname', 'first name')
     const cCard = col('tessera', 'card', 'card id', 'card number')
+    const cCardDescription = col('descrizione tessera', 'card description', 'card notes')
     const cDept = col('reparto', 'department', 'dipartimento')
     if (cCode < 0 || cLast < 0) throw new HttpError(400, 'missingColumns')
 
@@ -293,12 +300,15 @@ export function registerPeopleRoutes(app: FastifyInstance, ctx: AppContext): voi
           if (cardRaw) {
             const number = Number(cardRaw)
             if (!isValidCardNumber(number)) throw new ImportRowError('importInvalidCard', { card: cardRaw })
+            const description = get(cCardDescription).slice(0, CARD_DESCRIPTION_MAX)
             const card = ctx.people.cardByNumber(number)
             if (!card) {
-              ctx.people.createCard(number, personId)
+              ctx.people.createCard(number, personId, 'active', description)
               report.cards++
             } else if (card.personId !== personId) {
               throw new ImportRowError('importCardTaken', { card: number, person: card.personName ?? '?' })
+            } else if (description && description !== card.description) {
+              ctx.people.updateCard(card.id, personId, card.status, description)
             }
           }
         })

@@ -299,6 +299,8 @@ const peopleData = [
     color: '#0ca678',
   },
 ]
+/** Descriptions of some demo cards (Cards page, event history). */
+const CARD_DESCRIPTIONS: Record<string, string> = { E001: 'Blue key fob', E003: 'Car windscreen tag' }
 const people: { id: number; card: number }[] = []
 for (const p of peopleData) {
   const created = await call<{ id: number }>('POST', '/people', {
@@ -315,7 +317,7 @@ for (const p of peopleData) {
     active: true,
     shiftId: p.shiftId,
   })
-  await call('POST', '/cards', { number: p.card, personId: created.id })
+  await call('POST', '/cards', { number: p.card, personId: created.id, description: CARD_DESCRIPTIONS[p.code] ?? '' })
   people.push({ id: created.id, card: p.card })
 }
 const [rossi, bianchi, ferrari, smith, muller, garcia] = people as [

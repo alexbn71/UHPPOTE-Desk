@@ -130,6 +130,7 @@ export class IntegrationEvents extends EventEmitter<{ event: [IntegrationEvent] 
       index: e.index,
       eventType: e.type,
       card: e.card || null,
+      cardDescription: e.cardDescription,
       personId: e.personId,
       personName: e.personName,
       granted: e.granted,

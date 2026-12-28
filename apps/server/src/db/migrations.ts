@@ -545,4 +545,12 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE controllers ADD COLUMN missing_events INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    id: 17,
+    name: 'card description',
+    sql: /* sql */ `
+      -- short text telling the card apart from the other cards of its holder (colour, vehicle, printed serial)
+      ALTER TABLE cards ADD COLUMN description TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]

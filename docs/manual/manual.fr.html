@@ -416,7 +416,7 @@
     <li><b>Personne</b> ou <b>Numéro de badge</b> ;</li>
     <li><b>Résultat</b> — autorisés ou refusés uniquement.</li>
   </ul>
-  <p>Chaque ligne indique date et heure (heure du contrôleur), contrôleur, porte avec la flèche du sens (↘ entrée, ↗ sortie), type (Badge, Porte, Alarme), personne ou badge, résultat, motif et index de l'événement dans la mémoire du contrôleur. <span class="ui">Exporter en CSV</span> télécharge les événements filtrés dans la langue courante, prêts pour Excel.</p>
+  <p>Chaque ligne indique date et heure (heure du contrôleur), contrôleur, porte avec la flèche du sens (↘ entrée, ↗ sortie), type (Badge, Porte, Alarme), personne ou badge (avec en dessous la description du badge, s'il en a une), résultat, motif et index de l'événement dans la mémoire du contrôleur. <span class="ui">Exporter en CSV</span> télécharge les événements filtrés dans la langue courante, prêts pour Excel.</p>
   <p>Quand des événements de la page ont une photo ou une plaque, une dernière colonne <span class="ui">Caméra</span> apparaît (aussi dans <span class="ui">Derniers événements</span> du tableau de bord) : la plaque lue avec le passage du badge et l'icône de caméra, <span class="ui">Afficher la photo</span>, qui ouvre la photo prise par la caméra de la porte (voir <a href="#doors">Portes</a>).</p>
   <div class="box note"><b>D'où viennent les événements</b><p>Les événements arrivent en temps réel depuis les contrôleurs et sont aussi téléchargés automatiquement toutes les quelques minutes et chaque fois qu'un contrôleur redevient joignable : l'historique est complet même après des coupures du réseau ou du serveur. La mémoire du contrôleur est circulaire : si un contrôleur reste déconnecté si longtemps qu'elle se remplit, les événements les plus anciens sont écrasés.</p></div>
 
@@ -494,6 +494,7 @@
   <h3>Badges d'une personne</h3>
   <figure class="narrow"><img src="shots/person-cards.png"><figcaption><b>Figure 16</b> — Onglet Badges.</figcaption></figure>
   <p>Saisissez le numéro à 8 chiffres et <span class="ui">Ajouter</span>, ou utilisez <b>Capturer depuis un lecteur</b> : présentez le nouveau badge à un lecteur quelconque, il apparaît parmi les badges inconnus lus dans les 10 dernières minutes ; cliquez dessus pour l'attribuer. Une personne peut avoir plusieurs badges.</p>
+  <p>Chaque badge peut avoir une <b>Description</b> (jusqu'à 100 caractères) qui le distingue des autres badges de la même personne : la couleur d'un porte-clés, le véhicule sur lequel est collée une étiquette, le numéro de série imprimé sur le badge. Saisissez-la en ajoutant le badge ou directement dans la liste : elle est enregistrée quand vous quittez le champ. Avec <span class="ui">Perdu</span> le nouveau badge reprend la description de l'ancien, modifiable dans la même fenêtre.</p>
   <ul>
     <li><span class="ui">Perdu</span> — remplace un badge perdu : l'ancien est marqué perdu et retiré des contrôleurs, le nouveau numéro reçoit aussitôt les mêmes autorisations.</li>
     <li><b>Supprimer</b> — retire le badge de la base et de tous les contrôleurs.</li>
@@ -509,6 +510,7 @@
     <tr><td>Nom</td><td><code>last name</code>, <code>lastname</code>, <code>name</code>, <code>cognome</code></td><td>obligatoire</td></tr>
     <tr><td>Prénom</td><td><code>first name</code>, <code>firstname</code>, <code>nome</code></td><td></td></tr>
     <tr><td>Badge</td><td><code>card</code>, <code>card id</code>, <code>card number</code>, <code>tessera</code></td><td>numéro du badge (Wiegand-26 : 8 chiffres ; formats plus longs : jusqu'à 10)</td></tr>
+    <tr><td>Description du badge</td><td><code>card description</code>, <code>card notes</code>, <code>descrizione tessera</code></td><td>facultative, jusqu'à 100 caractères ; met aussi à jour la description d'un badge que la personne a déjà</td></tr>
     <tr><td>Service</td><td><code>department</code>, <code>reparto</code></td><td>créé s'il manque ; sous-services avec <code>\</code>, par exemple <code>Production\Assemblage</code></td></tr>
   </table>
   <p>Le résultat indique combien de personnes et de badges ont été créés ou mis à jour, et les lignes en erreur. Les personnes importées n'ont pas d'autorisations : attribuez-les ensuite, par exemple avec l'attribution groupée de la page <a href="#permissions">Autorisations</a>. Un export du logiciel Windows d'origine s'importe en général directement.</p>
@@ -519,6 +521,7 @@
   <h2 id="cards">13 · Badges</h2>
   <figure><img src="shots/cards.png"><figcaption><b>Figure 18</b> — Tous les badges enregistrés.</figcaption></figure>
   <p>Tous les badges connus de l'application, attribués ou libres, avec statut (Actif, Perdu, Désactivé) et date d'enregistrement. Le filtre <span class="ui">Libres</span> montre les badges pas encore attribués ; un badge libre peut être attribué depuis la liste.</p>
+  <p>La colonne <b>Description</b> se modifie directement dans la liste, et la recherche porte aussi sur elle en plus du numéro. La description apparaît sous la personne dans l'historique des événements, sur le moniteur, dans l'export CSV et dans les webhooks : quand un badge est perdu, vous pouvez demander quelles couleurs restent au lieu de faire passer chaque badge sur un lecteur.</p>
   <ul>
     <li><b>Badges lus mais non enregistrés (dernière heure)</b> — chaque badge inconnu présenté à un lecteur apparaît ici : cliquez pour l'enregistrer, libre ou directement attribué à une personne. Les badges de tout format Wiegand peuvent être enregistrés : les numéros Wiegand-26 sont affichés avec site et code.</li>
     <li><b>Enregistrement par lot</b> — enregistre toute une plage de numéros comme badges libres (jusqu'à 1000), par exemple une nouvelle boîte de badges aux numéros consécutifs.</li>

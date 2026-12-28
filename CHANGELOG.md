@@ -5,6 +5,18 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-29
+
+### Added
+- **Card description.** Every card can have a short description (up to 100 characters) that tells it apart from the
+  other cards of its holder: the colour of a key fob, the vehicle a windscreen tag is on, the serial number printed on
+  the card. It is set when adding a card (person's *Cards* tab, *Cards* page) and edited in place in both lists; the
+  *Cards* search looks in it too. It is shown under the person in the event history and on the monitor, and is in the
+  events CSV export (new column *Card description*) and in the webhooks (`cardDescription`). Replacing a lost card
+  gives the new one the description of the lost one, which can be changed in the same window. The people CSV import
+  accepts an optional `card description` column. Requested in #7. Tested with the automated tests and in the browser
+  with the simulated controller.
+
 ## [1.5.1] - 2026-12-28
 
 ### Fixed

@@ -416,7 +416,7 @@
     <li><b>Persona</b> o <b>Numero tessera</b>;</li>
     <li><b>Esito</b> — solo consentiti o solo negati.</li>
   </ul>
-  <p>Ogni riga mostra data e ora (ora del controller), controller, porta con la freccia della direzione (↘ entrata, ↗ uscita), tipo (Tessera, Porta, Allarme), persona o tessera, esito, motivo e indice dell'evento nella memoria del controller. <span class="ui">Esporta CSV</span> scarica gli eventi filtrati nella lingua corrente, pronti per Excel.</p>
+  <p>Ogni riga mostra data e ora (ora del controller), controller, porta con la freccia della direzione (↘ entrata, ↗ uscita), tipo (Tessera, Porta, Allarme), persona o tessera (con sotto la descrizione della tessera, se ce l'ha), esito, motivo e indice dell'evento nella memoria del controller. <span class="ui">Esporta CSV</span> scarica gli eventi filtrati nella lingua corrente, pronti per Excel.</p>
   <p>Quando qualche evento della pagina ha una foto o una targa compare un'ultima colonna <span class="ui">Telecamera</span> (anche in <span class="ui">Ultimi eventi</span> della panoramica): la targa letta con il passaggio della tessera e l'icona della telecamera, <span class="ui">Mostra la foto</span>, che apre la foto scattata dalla telecamera della porta (vedi <a href="#doors">Porte</a>).</p>
   <div class="box note"><b>Da dove arrivano gli eventi</b><p>Gli eventi arrivano in tempo reale dai controller e vengono anche scaricati automaticamente ogni pochi minuti e ogni volta che un controller torna raggiungibile, quindi lo storico è completo anche dopo interruzioni di rete o del server. La memoria del controller è circolare: se un controller resta scollegato così a lungo da riempirla, gli eventi più vecchi vengono sovrascritti.</p></div>
 
@@ -494,6 +494,7 @@
   <h3>Tessere di una persona</h3>
   <figure class="narrow"><img src="shots/person-cards.png"><figcaption><b>Figura 16</b> — Scheda Tessere.</figcaption></figure>
   <p>Scrivi il numero di 8 cifre della tessera e <span class="ui">Aggiungi</span>, oppure usa <b>Leggi da un lettore</b>: passa la tessera nuova su un lettore qualsiasi e comparirà tra le tessere sconosciute lette negli ultimi 10 minuti; cliccala per assegnarla. Una persona può avere più tessere.</p>
+  <p>Ogni tessera può avere una <b>Descrizione</b> (fino a 100 caratteri) che la distingue dalle altre tessere della stessa persona: il colore di un portachiavi, il veicolo su cui è applicato un tag, il numero di serie stampato sulla tessera. Scrivila quando aggiungi la tessera o direttamente nell'elenco: viene salvata quando esci dal campo. Con <span class="ui">Smarrita</span> la nuova tessera prende la descrizione di quella persa, modificabile nella stessa finestra.</p>
   <ul>
     <li><span class="ui">Smarrita</span> — sostituisce una tessera persa: la vecchia viene segnata come smarrita e tolta dai controller, il nuovo numero riceve subito gli stessi permessi.</li>
     <li><b>Elimina</b> — toglie la tessera dal database e da tutti i controller.</li>
@@ -509,6 +510,7 @@
     <tr><td>Cognome</td><td><code>last name</code>, <code>lastname</code>, <code>name</code>, <code>cognome</code></td><td>obbligatorio</td></tr>
     <tr><td>Nome</td><td><code>first name</code>, <code>firstname</code>, <code>nome</code></td><td></td></tr>
     <tr><td>Tessera</td><td><code>card</code>, <code>card id</code>, <code>card number</code>, <code>tessera</code></td><td>numero della tessera (Wiegand-26: 8 cifre; formati più lunghi: fino a 10)</td></tr>
+    <tr><td>Descrizione tessera</td><td><code>card description</code>, <code>card notes</code>, <code>descrizione tessera</code></td><td>facoltativa, fino a 100 caratteri; aggiorna anche la descrizione di una tessera che la persona ha già</td></tr>
     <tr><td>Reparto</td><td><code>department</code>, <code>reparto</code></td><td>creato se manca; sottoreparti con <code>\</code>, ad esempio <code>Produzione\Montaggio</code></td></tr>
   </table>
   <p>Il risultato indica quante persone e tessere sono state create o aggiornate e le righe con errori. Le persone importate non hanno permessi: assegnali dopo, ad esempio con l'assegnazione multipla della pagina <a href="#permissions">Permessi</a>. Un'esportazione del software Windows originale di solito si importa direttamente.</p>
@@ -519,6 +521,7 @@
   <h2 id="cards">13 · Tessere</h2>
   <figure><img src="shots/cards.png"><figcaption><b>Figura 18</b> — Tutte le tessere registrate.</figcaption></figure>
   <p>Tutte le tessere conosciute dall'applicazione, assegnate o libere, con stato (Attiva, Smarrita, Disattivata) e data di registrazione. Il filtro <span class="ui">Libere</span> mostra le tessere non ancora date a nessuno; una tessera libera si può assegnare dall'elenco.</p>
+  <p>La colonna <b>Descrizione</b> si modifica direttamente nell'elenco, e la ricerca guarda anche lì oltre che nel numero. La descrizione compare sotto la persona nello storico eventi, nel monitor, nell'esportazione CSV e nei webhook: quando una tessera si perde puoi chiedere quali colori sono rimasti invece di far passare ogni tessera sul lettore.</p>
   <ul>
     <li><b>Tessere lette ma non registrate (ultima ora)</b> — ogni tessera sconosciuta passata su un lettore compare qui: cliccala per registrarla, come libera o direttamente assegnata a una persona. Si possono registrare tessere di ogni formato Wiegand: i numeri Wiegand-26 sono mostrati con impianto e codice.</li>
     <li><b>Registrazione a blocchi</b> — registra un intero intervallo di numeri come tessere libere (fino a 1000), ad esempio una scatola nuova di tessere con numeri consecutivi.</li>

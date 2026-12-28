@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.6.0
+
+- Card description: a short text for each card (e.g. the colour of a key fob or the vehicle a tag is on), shown in the
+  event history and on the monitor.
+
 ## 1.5.1
 
 - Fixed: the event collection no longer stops for good at an event the controller cannot return; such events are

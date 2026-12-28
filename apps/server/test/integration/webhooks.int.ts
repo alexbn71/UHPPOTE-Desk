@@ -206,6 +206,8 @@ describe('delivery', () => {
       events: ['access.denied'],
       headers: { Authorization: 'Bearer abc' },
     })
+    // a registered card without a holder: denied, with its description
+    ctx.people.createCard(10058400, null, 'active', 'Blue fob')
     fake.swipe(10058400, 1)
     await waitFor(() => at('/swipe').length === 1)
     const r = at('/swipe')[0]!
@@ -213,7 +215,7 @@ describe('delivery', () => {
       type: 'access.denied',
       controller: { id: controllerId, serial: SERIAL, name: 'Gate' },
       door: { number: 1, name: 'Gate - Door 1' },
-      data: { card: 10058400, granted: false, direction: 'in' },
+      data: { card: 10058400, cardDescription: 'Blue fob', granted: false, direction: 'in' },
     })
     expect(r.headers['content-type']).toBe('application/json')
     expect(r.headers['authorization']).toBe('Bearer abc')

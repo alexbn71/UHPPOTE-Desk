@@ -731,11 +731,76 @@ describe('roles and audit', () => {
 })
 
 describe('lost card and person deletion', () => {
-  it('replacement: old one removed, new one active', async () => {
+  it('card description: saved, searchable, on the events, in the CSV and the webhooks (#7)', async () => {
+    const card = (await api('GET', '/cards')).json().find((c: { number: number }) => c.number === CARD)
+    expect(card.description).toBe('')
+    const put = (body: object) =>
+      api('PUT', `/cards/${card.id}`, { number: CARD, personId: card.personId, status: 'active', ...body })
+    expect((await put({ description: '  Blue fob  ' })).statusCode).toBe(200)
+    expect((await api('GET', '/cards?search=blue')).json()).toMatchObject([{ number: CARD, description: 'Blue fob' }])
+    expect((await api('GET', '/cards?search=red')).json()).toEqual([])
+    // omitted = unchanged (holder or status changes from other pages)
+    expect((await put({})).statusCode).toBe(200)
+    expect((await api('GET', `/people/${personId}`)).json().cards[0].description).toBe('Blue fob')
+    expect((await put({ description: 'x'.repeat(101) })).statusCode).toBe(400)
+
+    const ev = fake.swipe(CARD, 1)
+    let row: { index: number; cardDescription: string | null } | undefined
+    await waitFor(async () => {
+      row = (await api('GET', '/events?limit=10')).json().rows.find((e: { index: number }) => e.index === ev.index)
+      return row !== undefined
+    })
+    expect(row!.cardDescription).toBe('Blue fob')
+    const csv = (await api('GET', '/events/export.csv')).body
+    expect(csv).toContain('Card;Card description;Person')
+    expect(csv).toContain(`${CARD};Blue fob;Rossi Mario`)
+    // events of unregistered cards have none
+    const unknown = fake.swipe(10077778, 1)
+    await waitFor(async () =>
+      (await api('GET', '/events?limit=10')).json().rows.some((e: { index: number }) => e.index === unknown.index),
+    )
+    const other = (await api('GET', '/events?limit=10'))
+      .json()
+      .rows.find((e: { index: number }) => e.index === unknown.index)
+    expect(other.cardDescription).toBeNull()
+  })
+
+  it('people CSV import: optional card description column', async () => {
+    const upload = (csv: string) => {
+      const boundary = '----uhd-test-boundary'
+      return app.inject({
+        method: 'POST',
+        url: '/api/people/import',
+        headers: { cookie: adminCookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+        payload:
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="people.csv"\r\n` +
+          `Content-Type: text/csv\r\n\r\n${csv}\r\n--${boundary}--\r\n`,
+      })
+    }
+    const description = () => api('GET', '/cards?search=10058499')
+    let r = await upload('code;last name;card;card description\nH900;Verdi;10058499;Red fob\n')
+    expect(r.json()).toMatchObject({ created: 1, cards: 1, errors: [] })
+    expect((await description()).json()).toMatchObject([
+      { number: 10058499, personName: 'Verdi', description: 'Red fob' },
+    ])
+    // the same card again: the description is updated, an empty one leaves it as it is
+    r = await upload('code;last name;card;card description\nH900;Verdi;10058499;Green fob\n')
+    expect(r.json()).toMatchObject({ updated: 1, cards: 0, errors: [] })
+    await upload('code;last name;card;card description\nH900;Verdi;10058499;\n')
+    expect((await description()).json()[0].description).toBe('Green fob')
+    const list = (await api('GET', '/people?search=H900')).json()
+    const person = list.find((p: { code: string }) => p.code === 'H900')
+    expect((await api('DELETE', `/people/${person.id}`)).statusCode).toBe(200)
+  })
+
+  it('replacement: old one removed, new one active, with the description of the lost one', async () => {
     const card = (await api('GET', '/cards')).json().find((c: { number: number }) => c.number === CARD)
     const r = await api('POST', `/cards/${card.id}/replace`, { newNumber: 10058401 })
     expect(r.json().pushErrors).toEqual([])
     expect(fake.cards.map((c) => c.card)).toEqual([10058401])
+    const cards = (await api('GET', `/people/${personId}`)).json().cards as { number: number; description: string }[]
+    expect(cards.find((c) => c.number === 10058401)?.description).toBe('Blue fob')
+    expect(cards.find((c) => c.number === CARD)?.description).toBe('Blue fob')
     fake.swipe(CARD, 1)
     expect(fake.events.at(-1)).toMatchObject({ granted: false, reason: Reason.NoAccessRights })
   })

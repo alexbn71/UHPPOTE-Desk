@@ -321,6 +321,7 @@ interface CardRow {
   person_id: number | null
   person_name: string | null
   status: CardDto['status']
+  description: string
   created_at: string
 }
 
@@ -332,7 +333,8 @@ const PERSON_SELECT = `
   FROM people p LEFT JOIN departments d ON d.id = p.department_id`
 
 const CARD_SELECT = `
-  SELECT c.id, c.number, c.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, c.status, c.created_at
+  SELECT c.id, c.number, c.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, c.status, c.description,
+         c.created_at
   FROM cards c LEFT JOIN people p ON p.id = c.person_id`
 
 function mapCard(r: CardRow): CardDto {
@@ -342,6 +344,7 @@ function mapCard(r: CardRow): CardDto {
     personId: r.person_id,
     personName: r.person_name,
     status: r.status,
+    description: r.description,
     createdAt: r.created_at,
   }
 }
@@ -489,8 +492,8 @@ export class PeopleRepo {
     }
     if (opts.unassigned) where.push('c.person_id IS NULL')
     if (opts.search) {
-      where.push('CAST(c.number AS TEXT) LIKE ?')
-      params.push(`%${opts.search}%`)
+      where.push('(CAST(c.number AS TEXT) LIKE ? OR c.description LIKE ?)')
+      params.push(`%${opts.search}%`, `%${opts.search}%`)
     }
     return this.db
       .all<CardRow>(`${CARD_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY c.number`, params)
@@ -507,13 +510,25 @@ export class PeopleRepo {
     return r && mapCard(r)
   }
 
-  createCard(number: number, personId: number | null, status: CardDto['status'] = 'active'): number {
-    return this.db.run('INSERT INTO cards (number, person_id, status) VALUES (?, ?, ?)', [number, personId, status])
-      .lastInsertRowid
+  createCard(number: number, personId: number | null, status: CardDto['status'] = 'active', description = ''): number {
+    return this.db.run('INSERT INTO cards (number, person_id, status, description) VALUES (?, ?, ?, ?)', [
+      number,
+      personId,
+      status,
+      description,
+    ]).lastInsertRowid
   }
 
-  updateCard(id: number, personId: number | null, status: CardDto['status']): boolean {
-    return this.db.run('UPDATE cards SET person_id = ?, status = ? WHERE id = ?', [personId, status, id]).changes > 0
+  /** Updates holder and status, and the description when given. */
+  updateCard(id: number, personId: number | null, status: CardDto['status'], description?: string): boolean {
+    return (
+      this.db.run('UPDATE cards SET person_id = ?, status = ?, description = COALESCE(?, description) WHERE id = ?', [
+        personId,
+        status,
+        description ?? null,
+        id,
+      ]).changes > 0
+    )
   }
 
   deleteCard(id: number): boolean {
@@ -721,12 +736,13 @@ export interface NewEvent {
 const EVENT_SELECT = `
   SELECT e.id, e.controller_id, c.name AS controller_name, e.idx, e.type, e.granted, e.door, d.name AS door_name, e.direction,
          e.card, e.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, e.timestamp, e.reason, e.received_at,
-         e.photo, e.plate, e.plate_read_id, pr.photo AS plate_photo
+         e.photo, e.plate, e.plate_read_id, pr.photo AS plate_photo, k.description AS card_description
   FROM events e
   JOIN controllers c ON c.id = e.controller_id
   LEFT JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door
   LEFT JOIN people p ON p.id = e.person_id
-  LEFT JOIN plate_reads pr ON pr.id = e.plate_read_id`
+  LEFT JOIN plate_reads pr ON pr.id = e.plate_read_id
+  LEFT JOIN cards k ON k.number = e.card AND e.card > 0`
 
 interface EventRow {
   id: number
@@ -748,6 +764,7 @@ interface EventRow {
   plate: string | null
   plate_read_id: number | null
   plate_photo: string | null
+  card_description: string | null
 }
 
 function mapEvent(r: EventRow): EventDto {
@@ -762,6 +779,7 @@ function mapEvent(r: EventRow): EventDto {
     doorName: r.door_name,
     direction: r.direction,
     card: r.card,
+    cardDescription: r.card_description || null,
     personId: r.person_id,
     personName: r.person_name,
     timestamp: r.timestamp,

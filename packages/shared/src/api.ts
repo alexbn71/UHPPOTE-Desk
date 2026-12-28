@@ -150,14 +150,22 @@ export const personInputSchema = z
   })
   .refine((p) => p.validFrom <= p.validTo, { message: 'The start date must precede the end date', path: ['validTo'] })
 
+/** Short text telling a card apart from the other cards of its holder (colour, vehicle, printed serial). */
+export const CARD_DESCRIPTION_MAX = 100
+const cardDescriptionSchema = z.string().trim().max(CARD_DESCRIPTION_MAX)
+
 export const cardInputSchema = z.object({
   number: cardNumberSchema,
   personId: z.number().int().nullable(),
   status: z.enum(['active', 'lost', 'disabled']).default('active'),
+  /** Omitted when editing: unchanged. */
+  description: cardDescriptionSchema.optional(),
 })
 
 export const replaceCardSchema = z.object({
   newNumber: cardNumberSchema,
+  /** Description of the new card; omitted = the one of the lost card. */
+  description: cardDescriptionSchema.optional(),
 })
 
 /** Permission: profileId null = always; firstCard optional. */
@@ -535,6 +543,8 @@ export interface CardDto {
   personId: number | null
   personName: string | null
   status: 'active' | 'lost' | 'disabled'
+  /** Tells the card apart from the other cards of its holder; '' = none. */
+  description: string
   createdAt: string
 }
 
@@ -549,6 +559,8 @@ export interface EventDto {
   doorName: string | null
   direction: number
   card: number
+  /** Description of the card (as it is now), null if none or not a registered card. */
+  cardDescription: string | null
   personId: number | null
   personName: string | null
   timestamp: string | null

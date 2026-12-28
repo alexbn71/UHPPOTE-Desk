@@ -416,7 +416,7 @@
     <li><b>Person</b> oder <b>Kartennummer</b>;</li>
     <li><b>Ergebnis</b> — nur erlaubte oder nur verweigerte.</li>
   </ul>
-  <p>Jede Zeile zeigt Datum und Uhrzeit (Uhrzeit des Controllers), Controller, Tür mit Richtungspfeil (↘ Eintritt, ↗ Austritt), Typ (Karte, Tür, Alarm), Person oder Karte, Ergebnis, Grund und Index des Ereignisses im Speicher des Controllers. <span class="ui">CSV exportieren</span> lädt die gefilterten Ereignisse in der aktuellen Sprache herunter, bereit für Excel.</p>
+  <p>Jede Zeile zeigt Datum und Uhrzeit (Uhrzeit des Controllers), Controller, Tür mit Richtungspfeil (↘ Eintritt, ↗ Austritt), Typ (Karte, Tür, Alarm), Person oder Karte (darunter die Beschreibung der Karte, falls vorhanden), Ergebnis, Grund und Index des Ereignisses im Speicher des Controllers. <span class="ui">CSV exportieren</span> lädt die gefilterten Ereignisse in der aktuellen Sprache herunter, bereit für Excel.</p>
   <p>Haben Ereignisse der Seite ein Foto oder ein Kennzeichen, erscheint eine letzte Spalte <span class="ui">Kamera</span> (auch in <span class="ui">Letzte Ereignisse</span> der Übersicht): das mit der Kartenbuchung gelesene Kennzeichen und das Kamerasymbol, <span class="ui">Foto anzeigen</span>, das das Foto der Türkamera öffnet (siehe <a href="#doors">Türen</a>).</p>
   <div class="box note"><b>Woher die Ereignisse kommen</b><p>Ereignisse kommen in Echtzeit von den Controllern und werden zusätzlich alle paar Minuten und immer dann automatisch heruntergeladen, wenn ein Controller wieder erreichbar ist; der Verlauf ist daher auch nach Netzwerk- oder Serverausfällen vollständig. Der Speicher des Controllers ist ein Ringspeicher: Bleibt ein Controller so lange getrennt, dass er voll läuft, werden die ältesten Ereignisse überschrieben.</p></div>
 
@@ -494,6 +494,7 @@
   <h3>Karten einer Person</h3>
   <figure class="narrow"><img src="shots/person-cards.png"><figcaption><b>Abbildung 16</b> — Register Karten.</figcaption></figure>
   <p>Geben Sie die 8-stellige Kartennummer ein und <span class="ui">Hinzufügen</span>, oder nutzen Sie <b>Von einem Leser erfassen</b>: Halten Sie die neue Karte an einen beliebigen Leser, dann erscheint sie unter den unbekannten Karten der letzten 10 Minuten; ein Klick ordnet sie zu. Eine Person kann mehrere Karten haben.</p>
+  <p>Jede Karte kann eine <b>Beschreibung</b> haben (bis zu 100 Zeichen), die sie von den anderen Karten derselben Person unterscheidet: die Farbe eines Schlüsselanhängers, das Fahrzeug, an dem ein Tag klebt, die auf die Karte gedruckte Seriennummer. Geben Sie sie beim Hinzufügen der Karte oder direkt in der Liste ein: Sie wird beim Verlassen des Feldes gespeichert. Mit <span class="ui">Verloren</span> übernimmt die neue Karte die Beschreibung der verlorenen; sie lässt sich im selben Fenster ändern.</p>
   <ul>
     <li><span class="ui">Verloren</span> — ersetzt eine verlorene Karte: Die alte wird als verloren markiert und aus den Controllern entfernt, die neue Nummer erhält sofort dieselben Berechtigungen.</li>
     <li><b>Löschen</b> — entfernt die Karte aus der Datenbank und aus allen Controllern.</li>
@@ -509,6 +510,7 @@
     <tr><td>Nachname</td><td><code>last name</code>, <code>lastname</code>, <code>name</code>, <code>cognome</code></td><td>Pflicht</td></tr>
     <tr><td>Vorname</td><td><code>first name</code>, <code>firstname</code>, <code>nome</code></td><td></td></tr>
     <tr><td>Karte</td><td><code>card</code>, <code>card id</code>, <code>card number</code>, <code>tessera</code></td><td>Kartennummer (Wiegand-26: 8 Ziffern; längere Formate: bis zu 10)</td></tr>
+    <tr><td>Kartenbeschreibung</td><td><code>card description</code>, <code>card notes</code>, <code>descrizione tessera</code></td><td>optional, bis zu 100 Zeichen; aktualisiert auch die Beschreibung einer Karte, die die Person schon hat</td></tr>
     <tr><td>Abteilung</td><td><code>department</code>, <code>reparto</code></td><td>wird angelegt, falls sie fehlt; Unterabteilungen mit <code>\</code>, z. B. <code>Produktion\Montage</code></td></tr>
   </table>
   <p>Das Ergebnis zeigt, wie viele Personen und Karten angelegt oder aktualisiert wurden, und die fehlerhaften Zeilen. Importierte Personen haben keine Berechtigungen: Weisen Sie sie danach zu, etwa mit der Sammelzuweisung der Seite <a href="#permissions">Berechtigungen</a>. Ein Export der Original-Windows-Software lässt sich meist direkt importieren.</p>
@@ -519,6 +521,7 @@
   <h2 id="cards">13 · Karten</h2>
   <figure><img src="shots/cards.png"><figcaption><b>Abbildung 18</b> — Alle registrierten Karten.</figcaption></figure>
   <p>Alle der Anwendung bekannten Karten, zugeordnet oder frei, mit Status (Aktiv, Verloren, Gesperrt) und Registrierungsdatum. Der Filter <span class="ui">Frei</span> zeigt die noch nicht vergebenen Karten; eine freie Karte kann aus der Liste zugeordnet werden.</p>
+  <p>Die Spalte <b>Beschreibung</b> wird direkt in der Liste bearbeitet, und die Suche berücksichtigt sie neben der Nummer. Die Beschreibung erscheint unter der Person im Ereignisverlauf, im Monitor, im CSV-Export und in den Webhooks: Geht eine Karte verloren, können Sie fragen, welche Farben noch da sind, statt jede Karte an einen Leser halten zu lassen.</p>
   <ul>
     <li><b>Gelesene, aber nicht registrierte Karten (letzte Stunde)</b> — jede unbekannte Karte, die an einen Leser gehalten wurde, erscheint hier: ein Klick registriert sie, frei oder direkt einer Person zugeordnet. Karten jedes Wiegand-Formats können registriert werden: Wiegand-26-Nummern werden mit Anlage und Code angezeigt.</li>
     <li><b>Serienregistrierung</b> — registriert einen ganzen Nummernbereich als freie Karten (bis zu 1000), z. B. eine neue Schachtel Karten mit fortlaufenden Nummern.</li>

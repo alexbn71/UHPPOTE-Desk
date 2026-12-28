@@ -28,7 +28,8 @@ import { IconFileImport, IconPhoto, IconPlus, IconSearch, IconTrash, IconUser } 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PersonDto } from '@uhppote-desk/shared'
+import { CARD_DESCRIPTION_MAX, type PersonDto } from '@uhppote-desk/shared'
+import { CardDescriptionInput } from '../components/CardDescription'
 import { IconButton, PageHeader } from '../components/common'
 import { PlatesEditor } from '../components/PlatesEditor'
 import i18n from '../i18n'
@@ -181,6 +182,7 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
   const { t } = useTranslation()
   const codes = useCodes()
   const [number, setNumber] = useState<number | string>('')
+  const [description, setDescription] = useState('')
   const unknown = useQuery({
     queryKey: ['cards-unknown'],
     queryFn: () => api.get<{ card: number; timestamp: string }[]>('/cards/unknown?minutes=10'),
@@ -190,30 +192,39 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
 
   const add = async (n: number) => {
     try {
-      const r = await api.post<PushResult>('/cards', { number: n, personId: person.id })
+      const r = await api.post<PushResult>('/cards', { number: n, personId: person.id, description })
       notifyOk(t('people.cardAssigned', { n }))
       notifyPush(r)
       setNumber('')
+      setDescription('')
       onChange()
     } catch (err) {
       notifyError(err)
     }
   }
 
-  const replace = (cardId: number, old: number) => {
+  const replace = (cardId: number, old: number, oldDescription: string) => {
     let value = ''
+    let newDescription = oldDescription
     modals.openConfirmModal({
       title: i18n.t('people.replaceTitle', { n: old }),
       children: (
         <Stack>
           <Text size="sm">{i18n.t('people.replaceInfo')}</Text>
           <TextInput label={i18n.t('people.replaceNewNumber')} onChange={(e) => (value = e.currentTarget.value)} />
+          <TextInput
+            label={i18n.t('people.replaceDescription')}
+            placeholder={i18n.t('cards.descriptionPlaceholder')}
+            maxLength={CARD_DESCRIPTION_MAX}
+            defaultValue={oldDescription}
+            onChange={(e) => (newDescription = e.currentTarget.value)}
+          />
         </Stack>
       ),
       labels: { confirm: i18n.t('people.replaceConfirm'), cancel: i18n.t('common.cancel') },
       onConfirm: () =>
         api
-          .post<PushResult>(`/cards/${cardId}/replace`, { newNumber: Number(value) })
+          .post<PushResult>(`/cards/${cardId}/replace`, { newNumber: Number(value), description: newDescription })
           .then((r) => {
             notifyOk(i18n.t('people.replaced'))
             notifyPush(r)
@@ -245,6 +256,7 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
         <Table.Thead>
           <Table.Tr>
             <Table.Th>{t('people.cardNumberCol')}</Table.Th>
+            <Table.Th>{t('cards.colDescription')}</Table.Th>
             <Table.Th>{t('people.cardStatusCol')}</Table.Th>
             <Table.Th>{t('people.cardSinceCol')}</Table.Th>
             <Table.Th />
@@ -254,6 +266,9 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
           {person.cards.map((c) => (
             <Table.Tr key={c.id}>
               <Table.Td className="mono">{cardLabel(c.number)}</Table.Td>
+              <Table.Td miw={200}>
+                <CardDescriptionInput card={c} readOnly={readOnly} onSaved={onChange} />
+              </Table.Td>
               <Table.Td>
                 <Badge color={c.status === 'active' ? 'green' : c.status === 'lost' ? 'red' : 'gray'} variant="light">
                   {codes.cardStatus(c.status)}
@@ -264,7 +279,12 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
                 {!readOnly && (
                   <Group gap={4} justify="flex-end">
                     {c.status === 'active' && (
-                      <Button size="compact-xs" variant="light" color="orange" onClick={() => replace(c.id, c.number)}>
+                      <Button
+                        size="compact-xs"
+                        variant="light"
+                        color="orange"
+                        onClick={() => replace(c.id, c.number, c.description)}
+                      >
                         {t('people.lostButton')}
                       </Button>
                     )}
@@ -289,6 +309,16 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
               hideControls
               allowDecimal={false}
               w={260}
+            />
+            <TextInput
+              label={t('cards.colDescription')}
+              description={t('cards.descriptionHint')}
+              placeholder={t('cards.descriptionPlaceholder')}
+              maxLength={CARD_DESCRIPTION_MAX}
+              value={description}
+              onChange={(e) => setDescription(e.currentTarget.value)}
+              style={{ flex: 1 }}
+              maw={420}
             />
             <Button disabled={!number} onClick={() => void add(Number(number))}>
               {t('common.add')}

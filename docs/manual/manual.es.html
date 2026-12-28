@@ -416,7 +416,7 @@
     <li><b>Persona</b> o <b>Número de tarjeta</b>;</li>
     <li><b>Resultado</b> — solo permitidos o solo denegados.</li>
   </ul>
-  <p>Cada fila muestra fecha y hora (hora del controlador), controlador, puerta con la flecha del sentido (↘ entrada, ↗ salida), tipo (Tarjeta, Puerta, Alarma), persona o tarjeta, resultado, motivo e índice del evento en la memoria del controlador. <span class="ui">Exportar CSV</span> descarga los eventos filtrados en el idioma actual, listos para Excel.</p>
+  <p>Cada fila muestra fecha y hora (hora del controlador), controlador, puerta con la flecha del sentido (↘ entrada, ↗ salida), tipo (Tarjeta, Puerta, Alarma), persona o tarjeta (con debajo la descripción de la tarjeta, si la tiene), resultado, motivo e índice del evento en la memoria del controlador. <span class="ui">Exportar CSV</span> descarga los eventos filtrados en el idioma actual, listos para Excel.</p>
   <p>Cuando algún evento de la página tiene foto o matrícula aparece una última columna <span class="ui">Cámara</span> (también en <span class="ui">Últimos eventos</span> del panel): la matrícula leída con el paso de la tarjeta y el icono de la cámara, <span class="ui">Ver la foto</span>, que abre la foto tomada por la cámara de la puerta (véase <a href="#doors">Puertas</a>).</p>
   <div class="box note"><b>De dónde vienen los eventos</b><p>Los eventos llegan en tiempo real desde los controladores y además se descargan automáticamente cada pocos minutos y cada vez que un controlador vuelve a estar accesible, así que el historial está completo incluso tras cortes de red o del servidor. La memoria del controlador es circular: si un controlador queda desconectado tanto tiempo que se llena, los eventos más antiguos se sobrescriben.</p></div>
 
@@ -494,6 +494,7 @@
   <h3>Tarjetas de una persona</h3>
   <figure class="narrow"><img src="shots/person-cards.png"><figcaption><b>Figura 16</b> — Pestaña Tarjetas.</figcaption></figure>
   <p>Escriba el número de 8 dígitos y <span class="ui">Añadir</span>, o use <b>Capturar desde un lector</b>: pase la tarjeta nueva por cualquier lector y aparecerá entre las tarjetas desconocidas leídas en los últimos 10 minutos; haga clic para asignarla. Una persona puede tener varias tarjetas.</p>
+  <p>Cada tarjeta puede tener una <b>Descripción</b> (hasta 100 caracteres) que la distingue de las demás tarjetas de la misma persona: el color de un llavero, el vehículo en el que está pegada una etiqueta, el número de serie impreso en la tarjeta. Escríbala al añadir la tarjeta o directamente en la lista: se guarda al salir del campo. Con <span class="ui">Perdida</span> la tarjeta nueva toma la descripción de la perdida, que se puede cambiar en la misma ventana.</p>
   <ul>
     <li><span class="ui">Perdida</span> — sustituye una tarjeta perdida: la antigua se marca como perdida y se retira de los controladores, el nuevo número recibe de inmediato los mismos permisos.</li>
     <li><b>Eliminar</b> — retira la tarjeta de la base de datos y de todos los controladores.</li>
@@ -509,6 +510,7 @@
     <tr><td>Apellidos</td><td><code>last name</code>, <code>lastname</code>, <code>name</code>, <code>cognome</code></td><td>obligatorio</td></tr>
     <tr><td>Nombre</td><td><code>first name</code>, <code>firstname</code>, <code>nome</code></td><td></td></tr>
     <tr><td>Tarjeta</td><td><code>card</code>, <code>card id</code>, <code>card number</code>, <code>tessera</code></td><td>número de la tarjeta (Wiegand-26: 8 dígitos; formatos más largos: hasta 10)</td></tr>
+    <tr><td>Descripción de la tarjeta</td><td><code>card description</code>, <code>card notes</code>, <code>descrizione tessera</code></td><td>opcional, hasta 100 caracteres; también actualiza la descripción de una tarjeta que la persona ya tiene</td></tr>
     <tr><td>Departamento</td><td><code>department</code>, <code>reparto</code></td><td>se crea si falta; subdepartamentos con <code>\</code>, por ejemplo <code>Producción\Montaje</code></td></tr>
   </table>
   <p>El resultado indica cuántas personas y tarjetas se crearon o actualizaron, y las filas con errores. Las personas importadas no tienen permisos: asígnelos después, por ejemplo con la asignación masiva de la página <a href="#permissions">Permisos</a>. Una exportación del software de Windows original suele importarse directamente.</p>
@@ -519,6 +521,7 @@
   <h2 id="cards">13 · Tarjetas</h2>
   <figure><img src="shots/cards.png"><figcaption><b>Figura 18</b> — Todas las tarjetas registradas.</figcaption></figure>
   <p>Todas las tarjetas conocidas por la aplicación, asignadas o libres, con estado (Activa, Perdida, Desactivada) y fecha de registro. El filtro <span class="ui">Libres</span> muestra las tarjetas aún sin asignar; una tarjeta libre puede asignarse desde la lista.</p>
+  <p>La columna <b>Descripción</b> se edita directamente en la lista, y la búsqueda mira también en ella además del número. La descripción aparece debajo de la persona en el historial de eventos, en el monitor, en la exportación CSV y en los webhooks: cuando se pierde una tarjeta puede preguntar qué colores quedan en lugar de hacer pasar cada tarjeta por el lector.</p>
   <ul>
     <li><b>Tarjetas leídas pero no registradas (última hora)</b> — cada tarjeta desconocida pasada por un lector aparece aquí: haga clic para registrarla, libre o asignada directamente a una persona. Se pueden registrar tarjetas de cualquier formato Wiegand: los números Wiegand-26 se muestran con instalación y código.</li>
     <li><b>Registro por lotes</b> — registra un rango completo de números como tarjetas libres (hasta 1000), por ejemplo una caja nueva de tarjetas con números consecutivos.</li>

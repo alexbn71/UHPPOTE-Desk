@@ -163,6 +163,11 @@ export function EventsTable({ events, showController = true }: { events: EventDt
                   ) : (
                     '—'
                   ))}
+                {e.cardDescription && (
+                  <Text size="xs" c="dimmed">
+                    {e.cardDescription}
+                  </Text>
+                )}
               </Table.Td>
               <Table.Td>{e.type === 1 || e.reason === 44 ? <GrantedBadge granted={e.granted} /> : null}</Table.Td>
               <Table.Td>{codes.reason(e.reason)}</Table.Td>

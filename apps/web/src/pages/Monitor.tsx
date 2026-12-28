@@ -69,7 +69,10 @@ export function MonitorPage() {
                 <Text fw={700} size="xl" ta="center">
                   {last.personName ?? t('monitor.unregisteredCard')}
                 </Text>
-                <Text c="dimmed">{t('monitor.cardN', { n: last.card })}</Text>
+                <Text c="dimmed" ta="center">
+                  {t('monitor.cardN', { n: last.card })}
+                  {last.cardDescription && ` · ${last.cardDescription}`}
+                </Text>
                 <GrantedBadge granted={last.granted} />
                 <Text size="sm">{codes.reason(last.reason)}</Text>
                 <Group gap="xs">

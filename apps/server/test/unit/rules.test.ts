@@ -30,6 +30,7 @@ function ctx(timestamp: string, e: Partial<EventDto> = {}): RuleContext {
     doorName: 'Cancello',
     direction: 1,
     card: 10058400,
+    cardDescription: null,
     personId: 3,
     personName: 'Rossi Mario',
     timestamp,

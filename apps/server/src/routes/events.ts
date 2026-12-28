@@ -34,7 +34,19 @@ export function registerEventRoutes(app: FastifyInstance, ctx: AppContext): void
     const h = (k: string) => tr.t(`csv.events.${k}`)
     const { rows } = ctx.events.query({ ...f, limit: 100_000, offset: 0 })
     const csv = toCsv([
-      ['time', 'controller', 'door', 'type', 'direction', 'card', 'person', 'outcome', 'reason', 'index'].map(h),
+      [
+        'time',
+        'controller',
+        'door',
+        'type',
+        'direction',
+        'card',
+        'cardDescription',
+        'person',
+        'outcome',
+        'reason',
+        'index',
+      ].map(h),
       ...rows.map((e) => [
         e.timestamp,
         e.controllerName,
@@ -42,6 +54,7 @@ export function registerEventRoutes(app: FastifyInstance, ctx: AppContext): void
         tr.eventType(e.type),
         tr.direction(e.direction),
         e.card || '',
+        e.cardDescription,
         e.personName,
         e.granted ? h('granted') : h('denied'),
         tr.reason(e.reason),
