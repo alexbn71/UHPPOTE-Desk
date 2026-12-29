@@ -5,7 +5,7 @@ import {
   doorGuestRulesSchema,
   guestOpenSchema,
   guestPassInputSchema,
-  guestTagSchema,
+  guestViewQuery,
   guestTokenParam,
   idParam,
   type DoorGuestTagDto,
@@ -185,8 +185,9 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
   app.get('/guest/:token', async (req, reply) => {
     guestHeaders(reply)
     const { token } = guestTokenParam.parse(req.params)
-    const { tag } = z.object({ tag: guestTagSchema.optional() }).parse(req.query)
-    return ctx.guests.view(token, deviceSecret(req, reply), req.ip, { local: local(req), tag })
+    const { tag, lat, lon, accuracy } = guestViewQuery.parse(req.query)
+    const location = lat !== undefined && lon !== undefined ? { lat, lon, accuracy: accuracy ?? 0 } : undefined
+    return ctx.guests.view(token, deviceSecret(req, reply), req.ip, { local: local(req), tag, location })
   })
 
   app.post('/guest/:token/doors/:doorId/open', async (req, reply) => {

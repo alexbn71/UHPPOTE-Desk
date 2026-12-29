@@ -10,7 +10,7 @@ import type {
   OpenSource,
   PersonDto,
 } from '@uhppote-desk/shared'
-import { DEFAULT_CONTROLLER_OPTIONS_SETTINGS, DEFAULT_EXPANSION_BOARD } from '@uhppote-desk/shared'
+import { DEFAULT_CONTROLLER_OPTIONS_SETTINGS, DEFAULT_EXPANSION_BOARD, eventHasCard } from '@uhppote-desk/shared'
 import { HttpError } from '../auth/auth.js'
 import type { Db } from './database.js'
 import { fromBool, toBool, weekdaysFromString, weekdaysToString } from './database.js'
@@ -789,7 +789,7 @@ const EVENT_SELECT = `
   LEFT JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door
   LEFT JOIN people p ON p.id = e.person_id
   LEFT JOIN plate_reads pr ON pr.id = e.plate_read_id
-  LEFT JOIN cards k ON k.number = e.card AND e.card > 0`
+  LEFT JOIN cards k ON k.number = e.card AND e.card > 0 AND e.type = 1 AND e.reason NOT IN (44, 45)`
 
 interface EventRow {
   id: number
@@ -828,7 +828,8 @@ function mapEvent(r: EventRow): EventDto {
     door: r.door,
     doorName: r.door_name,
     direction: r.direction,
-    card: r.card,
+    // only a card swipe has a card: in the other events the number means nothing
+    card: eventHasCard(r.type, r.reason) ? r.card : 0,
     cardDescription: r.card_description || null,
     personId: r.person_id,
     personName: r.person_name,
@@ -864,7 +865,7 @@ export class EventRepo {
   /** Inserts the event if not already present. Returns the full event if inserted, otherwise null. */
   insert(e: NewEvent): EventDto | null {
     const person =
-      e.card > 0
+      e.card > 0 && eventHasCard(e.type, e.reason)
         ? this.db.get<{ person_id: number | null }>('SELECT person_id FROM cards WHERE number = ?', [e.card])
         : undefined
     const r = this.db.run(
@@ -938,7 +939,7 @@ export class EventRepo {
       params.push(f.personId)
     }
     if (f.card) {
-      where.push('e.card = ?')
+      where.push('e.card = ? AND e.type = 1 AND e.reason NOT IN (44, 45)')
       params.push(f.card)
     }
     if (f.granted !== undefined) {

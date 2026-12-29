@@ -85,7 +85,7 @@ The *Access* event entity has four event types:
 | `door` | Door events: remote opening, exit button, door opened/closed (the last two only when the controller records special events) |
 | `alarm` | Alarms: door open too long, forced open or closed, fire, theft prevention, 24×7 zone, emergency, exit button under threat |
 
-Attributes: `person`, `personId`, `card`, `granted`, `direction` (`in`/`out`), `reason` (text in `MQTT_LANGUAGE`), `reasonCode`, `timestamp`.
+Attributes: `person`, `personId`, `card`, `granted`, `direction` (`in`/`out`), `reason` (text in `MQTT_LANGUAGE`), `reasonCode`, `timestamp`. `card` and `person` are set only for card swipes (and openings by a pass that belongs to a person): the number the controller records in door and alarm events is not a card.
 
 Only recent events (last 10 minutes by the controller clock) fire the entity: when a controller comes back online and its stored events are downloaded, Home Assistant is not flooded with old swipes. They are still published on the `<serial>/event` topic.
 

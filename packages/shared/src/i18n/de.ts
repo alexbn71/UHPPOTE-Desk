@@ -1446,6 +1446,8 @@ export const de: Messages = {
     notLocal: 'Diese Tür öffnet sich nur, wenn das Telefon mit dem WLAN des Standorts verbunden ist',
     needsLocation: 'Öffnet sich nur in der Nähe der Tür: die Position des Telefons wird gesendet',
     tagNoPassTitle: 'Kein Pass für diese Tür',
+    noneNear: 'Keine Tür dieses Passes ist in Ihrer Nähe.',
+    showFar: 'Auch die weiter entfernten Türen zeigen ({{count}})',
     tagNoPassText:
       'Öffnen Sie den Link Ihres Passes einmal auf diesem Telefon (im Browser, nicht in einer Chat-App) und halten Sie es dann erneut an den Tag oder scannen Sie den Code.',
     hello: 'Hallo {{name}}',

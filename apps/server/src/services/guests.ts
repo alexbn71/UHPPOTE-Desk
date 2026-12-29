@@ -360,6 +360,7 @@ export class GuestService {
         viaTag,
         needsLocation: d.rules.location !== null,
         notLocal: d.rules.localOnly && !place.local,
+        far: !!d.rules.location && !!place.location && !nearDoor(d.rules.location, place.location).ok,
       }))
     return {
       name: pass.name,

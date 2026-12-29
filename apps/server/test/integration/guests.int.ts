@@ -91,8 +91,12 @@ function phone(ip = '10.0.0.1', extraHeaders: Record<string, string> = {}) {
   }
   return {
     view: (token: string, tag?: string) => send('GET', `/guest/${token}${tag ? `?tag=${tag}` : ''}`),
+    /** The link page with the phone's position: the doors out of range are marked. */
+    viewAt: (token: string, lat: number, lon: number, accuracy: number) =>
+      send('GET', `/guest/${token}?lat=${lat}&lon=${lon}&accuracy=${accuracy}`),
     open: (token: string, doorId: number, pin?: string) =>
       send('POST', `/guest/${token}/doors/${doorId}/open`, pin === undefined ? {} : { pin }),
+    send,
     /** Opening with the tag the page was reached from and the phone's position. */
     openWith: (token: string, doorId: number, body: Record<string, unknown>) =>
       send('POST', `/guest/${token}/doors/${doorId}/open`, body),
@@ -448,6 +452,38 @@ describe('who opened, passes of a person (#8)', () => {
   })
 })
 
+describe('events that are not card swipes (#8)', () => {
+  it('have no card nor person, even when their number matches a card', async () => {
+    const person = await api('POST', '/people', {
+      code: 'P803',
+      lastName: 'Tecnico',
+      firstName: 'Programmazione',
+      validFrom: '2020-01-01',
+      validTo: '2099-12-31',
+    })
+    const personId = (person.json() as { id: number }).id
+    const card = await api('POST', '/cards', { number: 3, personId, description: 'programming card' })
+    expect(card.statusCode, card.body).toBe(200)
+    const base = { controllerId, epoch: 0, granted: true, door: 1, direction: 2, card: 3, timestamp: localDateTime() }
+    const swipe = ctx.events.insert({ ...base, index: 900001, type: 1, reason: 1 })!
+    expect(swipe).toMatchObject({ card: 3, personId, cardDescription: 'programming card' })
+    // exit button, door opened, alarm, remote opening: the controller fills the card field with something else
+    for (const [i, [type, reason]] of [
+      [2, 20],
+      [2, 23],
+      [3, 37],
+      [2, 44],
+    ].entries()) {
+      const e = ctx.events.insert({ ...base, index: 900002 + i, type: type!, reason: reason! })!
+      expect(e, `type ${type} reason ${reason}`).toMatchObject({ card: 0, personId: null, cardDescription: null })
+    }
+    const byCard = (await api('GET', '/events?card=3&limit=50')).json() as { rows: EventDto[] }
+    expect(byCard.rows.map((e) => e.id)).toEqual([swipe.id])
+    const byPerson = (await api('GET', `/events?personId=${personId}&limit=50`)).json() as { rows: EventDto[] }
+    expect(byPerson.rows.map((e) => e.id)).toEqual([swipe.id])
+  })
+})
+
 describe('door rules for passes (#8)', () => {
   it('only from the local network: the peer and every forwarded address must be local', async () => {
     await setRules(2, { localOnly: true })
@@ -482,7 +518,13 @@ describe('door rules for passes (#8)', () => {
     ).toBe(400)
     const { token } = await createPass()
     const p = phone('10.0.9.2')
-    expect((await p.view(token)).json().doors[0]).toMatchObject({ needsLocation: true })
+    expect((await p.view(token)).json().doors[0]).toMatchObject({ needsLocation: true, far: false })
+    // the page with the phone's position: far from door 1, which is marked; the doors without a position are not
+    const away = (await p.viewAt(token, 45.4742, 9.19, 15)).json() as GuestViewDto
+    expect(away.doors.find((d) => d.id === doorId(1))).toMatchObject({ far: true })
+    expect(away.doors.filter((d) => d.id !== doorId(1)).every((d) => !d.far)).toBe(true)
+    expect((await p.viewAt(token, 45.46483, 9.19, 30)).json().doors[0]).toMatchObject({ far: false })
+    expect((await p.send('GET', `/guest/${token}?lat=95&lon=9`)).statusCode).toBe(400)
     expect((await p.open(token, doorId(1))).json().code).toBe('guestLocationRequired')
     // about 1.1 km north
     const far = await p.openWith(token, doorId(1), { location: { lat: 45.4742, lon: 9.19, accuracy: 15 } })

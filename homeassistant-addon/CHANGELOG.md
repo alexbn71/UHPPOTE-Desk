@@ -3,6 +3,11 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.7.1
+
+- The guest pass page lists only the doors near the phone, when doors have a position.
+- Exit button, door and alarm events no longer show a card or a person: their card number is not a card.
+
 ## 1.7.0
 
 - Guest passes can belong to a person, as a virtual card: their openings count as that person's accesses (history,

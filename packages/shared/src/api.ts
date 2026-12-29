@@ -3,7 +3,7 @@ import {
   DOOR_OPEN_FOR,
   MOBILE_SESSION_DAYS,
   OPEN_CONFIRMATIONS,
-  REMOTE_OPEN_REASONS,
+  eventHasCard,
   RULE_SEVERITIES,
   TOKEN_ACCESS,
   WEBHOOK_EVENTS,
@@ -622,9 +622,9 @@ export interface OpenedBy {
 export const isPersonAccess = (e: Pick<EventDto, 'type' | 'personId' | 'openedBy'>): boolean =>
   e.type === 1 || (e.openedBy?.kind === 'guest' && e.personId !== null)
 
-/** The card number of an event worth showing: 0 for a remote opening, whose card number means nothing. */
-export const eventCard = (e: Pick<EventDto, 'card' | 'reason'>): number =>
-  REMOTE_OPEN_REASONS.has(e.reason) ? 0 : e.card
+/** The card number of an event worth showing: 0 when it is not a card swipe, whose card number means nothing. */
+export const eventCard = (e: Pick<EventDto, 'card' | 'type' | 'reason'>): number =>
+  eventHasCard(e.type, e.reason) ? e.card : 0
 
 /** Card swipes counted as granted/denied. */
 export interface AccessCounts {
@@ -1012,6 +1012,8 @@ export interface GuestViewDoor {
   needsLocation: boolean
   /** Only from the local network, and this request does not come from it. */
   notLocal: boolean
+  /** It may be opened only near it, and the phone's position given with the request is out of range. */
+  far: boolean
 }
 
 /** The secret of a door's tag (NFC or QR code), part of the address written in it. */
@@ -1030,6 +1032,13 @@ export const guestOpenSchema = z.object({
       accuracy: z.number().min(0).max(100_000),
     })
     .optional(),
+})
+/** Query of the link page: the tag it was reached from, and the phone's position to tell the doors out of range. */
+export const guestViewQuery = z.object({
+  tag: guestTagSchema.optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lon: z.coerce.number().min(-180).max(180).optional(),
+  accuracy: z.coerce.number().min(0).max(100_000).optional(),
 })
 export const guestTokenParam = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/) })
 /** The address written in a door's tag, as administrators see it. */

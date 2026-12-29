@@ -5,6 +5,24 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-29
+
+### Added
+- **The pass page lists only the doors nearby.** When some doors of a pass open only near them, the pass page asks
+  for the phone's position and lists only the doors in range, plus those without a position; *Show also the doors
+  farther away* lists the others. Without the position every door is listed, as before. Suggested in #8.
+
+### Fixed
+- **No card and no person on events that are not card swipes.** In exit button, door and alarm events the controller
+  fills the card field with a value that is not a card, often a low number: when a card with that number was
+  registered (e.g. the programming card of a reader), the event showed its holder. Only card swipes now have a card
+  and a person, in the event history, filters, CSV, webhooks, MQTT, notifications and rules; existing events are
+  corrected by the update (the number stays stored). Reported in #8.
+
+Tested with the automated tests (new: doors out of range in the pass page, events that are not card swipes) and in
+the browser with the simulated controller: phones near each door, far from all and without position, and an exit
+button event with the number of a registered card, also recorded before the update.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added

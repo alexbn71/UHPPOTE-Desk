@@ -1420,6 +1420,8 @@ export const en = {
     notLocal: 'This door opens only when the phone is connected to the Wi-Fi of the site',
     needsLocation: 'Opens only near the door: the position of the phone is sent',
     tagNoPassTitle: 'No pass for this door',
+    noneNear: 'No door of this pass is near you.',
+    showFar: 'Show also the doors farther away ({{count}})',
     tagNoPassText:
       'Open the link of your pass once on this phone (in the browser, not inside a chat app), then touch the tag or scan the code again.',
     hello: 'Hi {{name}}',

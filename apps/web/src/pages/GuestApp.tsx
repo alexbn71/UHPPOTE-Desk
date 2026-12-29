@@ -1,4 +1,4 @@
-import { Alert, Box, Card, Container, Group, Loader, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Box, Button, Card, Container, Group, Loader, Stack, Text, TextInput, Title } from '@mantine/core'
 import {
   IconAlertTriangle,
   IconDeviceMobileOff,
@@ -91,15 +91,37 @@ export function GuestTagApp({ tag }: { tag: string }) {
 export function GuestApp({ token, tag }: { token: string; tag?: string }) {
   const { t } = useTranslation()
   const [pin, setPin] = useState('')
+  // the phone's position, asked once when some door opens only near it: the doors out of range are hidden
+  const [here, setHere] = useState<{ lat: number; lon: number; accuracy: number } | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const view = useQuery({
-    queryKey: ['guest', token, tag],
-    queryFn: () => api.get<GuestViewDto>(`/guest/${token}${tag ? `?tag=${tag}` : ''}`),
+    queryKey: ['guest', token, tag, here],
+    queryFn: () => {
+      const q = new URLSearchParams()
+      if (tag) q.set('tag', tag)
+      if (here) {
+        q.set('lat', String(here.lat))
+        q.set('lon', String(here.lon))
+        q.set('accuracy', String(Math.round(here.accuracy)))
+      }
+      const qs = q.toString()
+      return api.get<GuestViewDto>(`/guest/${token}${qs ? `?${qs}` : ''}`)
+    },
     retry: false,
     refetchInterval: 60_000,
+    placeholderData: (previous) => previous,
   })
   const g = view.data
+  const wantsPosition = !tag && !!g?.doors.some((d) => d.needsLocation)
+  useEffect(() => {
+    if (!wantsPosition || here) return
+    currentPosition().then(setHere, () => {}) // no position: all the doors, as before
+  }, [wantsPosition, here])
   // from the tag at a door: only that door
-  const doors = g ? (tag ? g.doors.filter((d) => d.viaTag) : g.doors) : []
+  const listed = g ? (tag ? g.doors.filter((d) => d.viaTag) : g.doors) : []
+  const near = listed.filter((d) => !d.far)
+  const hidden = showAll ? 0 : listed.length - near.length
+  const doors = showAll ? listed : near
   const notFound = view.error instanceof ApiError && view.error.status === 404
   useEffect(() => {
     if (g) rememberLink(token, true)
@@ -142,7 +164,7 @@ export function GuestApp({ token, tag }: { token: string; tag?: string }) {
             <Alert color="orange" icon={<IconAlertTriangle />} title={t('guestApp.inactiveTitle')}>
               {t(`errors.guestStatus.${g.status}` as 'errors.guestStatus.expired')}
             </Alert>
-          ) : doors.length === 0 ? (
+          ) : listed.length === 0 ? (
             <Text c="dimmed">{t('guestApp.noDoors')}</Text>
           ) : (
             <>
@@ -189,6 +211,12 @@ export function GuestApp({ token, tag }: { token: string; tag?: string }) {
                   )}
                 </Card>
               ))}
+              {doors.length === 0 && <Text c="dimmed">{t('guestApp.noneNear')}</Text>}
+              {hidden > 0 && (
+                <Button variant="subtle" leftSection={<IconMapPin size={16} />} onClick={() => setShowAll(true)}>
+                  {t('guestApp.showFar', { count: hidden })}
+                </Button>
+              )}
               <Text size="sm" c="dimmed">
                 {t('guestApp.tip')}
               </Text>

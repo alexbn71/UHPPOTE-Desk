@@ -1435,6 +1435,8 @@ export const es: Messages = {
     notLocal: 'Esta puerta solo se abre con el teléfono conectado al Wi-Fi del sitio',
     needsLocation: 'Solo se abre cerca de la puerta: se envía la posición del teléfono',
     tagNoPassTitle: 'Ningún pase para esta puerta',
+    noneNear: 'Ninguna puerta de este pase está cerca de ti.',
+    showFar: 'Mostrar también las puertas más lejanas ({{count}})',
     tagNoPassText:
       'Abre una vez el enlace de tu pase en este teléfono (en el navegador, no dentro de una app de chat) y vuelve a acercarlo a la etiqueta o a escanear el código.',
     hello: 'Hola {{name}}',

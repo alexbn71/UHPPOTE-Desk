@@ -588,4 +588,15 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE doors ADD COLUMN guest_radius INTEGER;
     `,
   },
+  {
+    id: 19,
+    name: 'no person on events that are not card swipes',
+    sql: /* sql */ `
+      -- the card number of an exit button, door or alarm event is not a card: it matched low card numbers
+      UPDATE events SET person_id = NULL
+       WHERE person_id IS NOT NULL
+         AND (type <> 1 OR reason IN (44, 45))
+         AND COALESCE(opened_by_kind, '') <> 'guest';
+    `,
+  },
 ]
