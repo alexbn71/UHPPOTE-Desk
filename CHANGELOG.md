@@ -28,7 +28,8 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
   collection. One warning per collection lists the skipped indexes, and *Controllers → Diagnostics* shows a new row
   *Events collected* (up to which index, and how many were skipped), next to the last event of the controller.
   Controllers stuck by this catch up by themselves after the update. Reported in #6. Tested with the automated tests
-  and the simulated controller (a hole of 490 events and a single one); not on a real controller with such holes.
+  and the simulated controller (a hole of 490 events and a single one). Confirmed by the reporter on two real controllers: one recovered 475 of 477 missing events, the
+  other is up to date.
 
 ## [1.5.0] - 2026-12-27
 
