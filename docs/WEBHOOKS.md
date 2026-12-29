@@ -16,7 +16,7 @@ The **Send test** button sends a `webhook.test` request right away (also to a di
 
 | Type | When |
 |---|---|
-| `access.granted` | Card swipe, access granted |
+| `access.granted` | Card swipe, access granted; also the opening by a guest pass that belongs to a person (virtual card) |
 | `access.denied` | Card swipe, access denied (unknown card, no permission, outside the time profile…) |
 | `door.event` | Door events recorded by the controller: remote opening, exit button, door opened/closed (the last two only when the controller records special events) |
 | `alarm` | Alarms recorded by the controller: door open too long, forced open or closed, fire, theft prevention, 24×7 zone, emergency, exit button under threat. Controller power-on and reset are not sent |
@@ -61,6 +61,7 @@ X-UHPPOTE-Signature: sha256=8f2b…
     "reasonCode": 1,
     "reason": "Card swipe",
     "timestamp": "2026-10-12 10:00:00",
+    "openedBy": null,
     "plate": null
   }
 }
@@ -70,8 +71,10 @@ X-UHPPOTE-Signature: sha256=8f2b…
 - `door` is `null` for `controller.*` events and for events without a door.
 - A webhook can also be called by an [automation rule](RULES.md): the request has type `rule.triggered`, whatever events the webhook subscribes to.
 - `cardDescription` is the description of the card set in *Cards* (e.g. its colour or the vehicle it is on), `null` when it has none or the card is not registered.
+- `openedBy` says who asked for a remote opening sent by UHPPOTE Desk: `{ "kind": "guest", "name": "Mario", "guestPassId": 7 }`, with `kind` one of `operator`, `app`, `token`, `guest`, `mqtt`, `rule`, `plate`, `telegram` (see [GUESTS.md](GUESTS.md#who-opened)); `null` for the other events. `card` is `null` for remote openings: the number the controller records for them means nothing.
+- The opening by a guest pass that belongs to a person (a *virtual card*, see [GUESTS.md](GUESTS.md#passes-of-a-person-virtual-cards)) is sent as `access.granted` with that person, not as `door.event`.
 - `plate` (`access.*` only) is the plate read by a plate camera on the same door with the card swipe (see [PLATES.md](PLATES.md#plates-on-card-swipes)), `null` otherwise. The photo of a [door camera](PLATES.md#door-cameras) is not sent.
-- `data` depends on the type: the fields above for `access.*`, `door.event` and `alarm`, plus `{ input: "A1", open }` for `input.*`; `{ open, unlocked }` for `door.opened`/`door.closed`; `{ lastSeenAt, error }` for `controller.*`; `{ passId, guestName, outcome, createdBy, timestamp }` for `guest.*`; `{ readId, plate, ownerName, personId, guestPassId, outcome, opened, reader, timestamp, photoPath }` for `plate.*`; `{ message }` for `webhook.test`.
+- `data` depends on the type: the fields above for `access.*`, `door.event` and `alarm`, plus `{ input: "A1", open }` for `input.*`; `{ open, unlocked }` for `door.opened`/`door.closed`; `{ lastSeenAt, error }` for `controller.*`; `{ passId, guestName, personId, personName, outcome, createdBy, timestamp }` for `guest.*`; `{ readId, plate, ownerName, personId, guestPassId, outcome, opened, reader, timestamp, photoPath }` for `plate.*`; `{ message }` for `webhook.test`.
 - `data.timestamp` is the controller's local time; `occurredAt` is when UHPPOTE Desk sent the event (UTC).
 
 ## Responses and retries

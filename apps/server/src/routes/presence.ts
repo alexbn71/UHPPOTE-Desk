@@ -24,19 +24,21 @@ interface Row {
 }
 
 /**
- * Persons inside: for every person, the last granted card swipe in the period on a door that counts for
- * presence. Inside if it was on an entry door (and not an exit reader), outside if on an exit door or an exit
- * reader (direction 2, two-reader doors).
+ * Persons inside: for every person, the last granted card swipe (or opening by the person's pass) in the period
+ * on a door that counts for presence. Inside if it was on an entry door (and not an exit reader), outside if on
+ * an exit door or an exit reader (direction 2, two-reader doors).
  */
 export function presence(ctx: AppContext, period: 'today' | number, now = new Date()): PresenceDto {
   const since =
     period === 'today' ? `${localDate(now)} 00:00:00` : localDateTime(new Date(now.getTime() - period * 3_600_000))
   const rows = ctx.db.all<Row>(
     `WITH accesses AS (
-       SELECT e.person_id, e.card, NULL AS plate, e.timestamp, e.direction, d.presence, d.name AS door_name, e.id
+       -- card swipes, and openings by a pass that belongs to the person (a virtual card: no card number)
+       SELECT e.person_id, CASE WHEN e.type = 1 THEN e.card ELSE 0 END AS card, NULL AS plate, e.timestamp, e.direction,
+              d.presence, d.name AS door_name, e.id
        FROM events e
        JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door
-       WHERE e.person_id IS NOT NULL AND e.granted = 1 AND e.type = 1 AND e.timestamp >= ? AND d.presence != 'none'
+       WHERE e.person_id IS NOT NULL AND e.granted = 1 AND (e.type = 1 OR e.opened_by_kind = 'guest') AND e.timestamp >= ? AND d.presence != 'none'
        UNION ALL
        -- vehicles let in by a plate reader (the reader direction is the door's)
        SELECT r.person_id, 0, r.plate, r.at, 1, d.presence, d.name, r.id

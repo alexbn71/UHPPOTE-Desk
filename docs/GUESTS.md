@@ -11,6 +11,7 @@ Passes are managed in *Registry → Guests* by operators and administrators. Ope
 | Field | Meaning |
 |---|---|
 | **Name** | Shown to the guest ("Hi Mario") and in notifications, history and audit log |
+| **Person (virtual card)** | The pass belongs to this person: see [Passes of a person](#passes-of-a-person-virtual-cards) |
 | **Note** | For operators only (company, reason of the visit) |
 | **Doors** | The doors the link opens |
 | **From / Until** | Validity period, date and time. The buttons *Today*, *Tomorrow*, *7 days*, *30 days* fill it in |
@@ -56,7 +57,55 @@ The binding uses a random cookie of the browser (`uhd_guest`, stored on the serv
 
 Expired, used up and revoked passes are hidden from the list unless *Show expired and revoked* is on. *Delete* removes a pass and its history.
 
-The **History** of a pass lists every attempt, successful or not, with door, outcome and IP address. Openings also appear in the audit log as `guest-open-door` by `guest:<name>`, and in the event history as the controller's remote opening.
+The **History** of a pass lists every attempt, successful or not, with door, outcome and IP address. Openings also appear in the audit log as `guest-open-door` by `guest:<name>`, and in the event history as the controller's remote opening, with *Pass: <name>* under it (see [Who opened](#who-opened)).
+
+## Passes of a person (virtual cards)
+
+A pass can belong to a **person** of the registry: choose them in *Person (virtual card)*, or use *New pass* on the *Cards* tab of the person, which lists the person's passes. Typical use: an employee left the keys in the car; instead of opening the gate and the door by phone in the morning, send a pass for the day.
+
+The openings of such a pass are **that person's accesses**, as if they had swiped their card:
+
+- in the event history they show the person's name (and *Pass: <name of the pass>* under it); the *Person* filter finds them;
+- they count for **persons inside** and, on the readers marked for attendance, for **attendance**;
+- the integrations get an `access.granted` (not a `door.event`) with the person: [webhooks](WEBHOOKS.md), MQTT `last_access`, notifications and rules;
+- the monitor shows them as the last access.
+
+The pass keeps everything else: validity, days and hours, maximum openings, binding to one phone, PIN, plates.
+
+## Who opened
+
+The controller records a remote opening without saying who asked for it, and with a card number that means nothing. UHPPOTE Desk now notes every opening it sends and links it to the event the controller records: in the event history, on the monitor, in the CSV export (column *Opened by*), in the webhooks and on MQTT (`openedBy` / `opened_by`) a remote opening says where it came from:
+
+| Shown as | Opened by |
+|---|---|
+| *Pass: <name>* | A guest pass |
+| *Operator: <name>* | An operator, from the web app |
+| *App: <name>* | A phone with the [mobile app](MOBILE.md) |
+| *API token: <name>* | An [API token](API-TOKENS.md), e.g. the Home Assistant integration |
+| *MQTT* | An MQTT command (e.g. a button in Home Assistant through MQTT) |
+| *Rule: <name>* | An [automation rule](RULES.md) |
+| *Plate: <plate>* | A [plate reader](PLATES.md) |
+| *Telegram: <user>* | The *Open* button of a Telegram notification |
+
+A remote opening that did not come from UHPPOTE Desk (the original software, another program) shows no origin.
+
+## Where a pass may open a door
+
+In *Configuration → Doors*, the editor of a door has a **Guest passes** section with three rules, for that door only. They apply to guest passes only: cards, the mobile app, API tokens and plate readers are not affected. An icon next to the door name shows the rules in use.
+
+| Rule | Effect |
+|---|---|
+| **Only from the local network** | The phone must reach UHPPOTE Desk from a private network address (the site Wi-Fi). Elsewhere the page shows the door with the message *opens only from the Wi-Fi of the site* |
+| **Only near the door** | Latitude, longitude and radius (20–5000 m; *Use my position* fills them in from the device in use, *Show on the map* checks them). The phone sends its position when opening: the door opens if it is within the radius, plus the accuracy of the position up to the radius again |
+| **Only from the tag at the door** | The door is **not listed** in the pass page: it opens from the NFC tag or QR code at the door. *NFC tag / QR code* shows the address to write in the tag, the QR code to print, and *New address* (the old tags stop working) |
+
+**From the tag.** The address of the tag is `https://<your address>/g/tag/<code>`, the same for everyone. Touching the tag (or scanning the code) opens it in the phone's browser, which finds the pass already opened on that phone and shows only that door. So the guest has to open the pass link **once on that phone, in the browser** (Chrome, Safari: not inside WhatsApp or another app, whose browser keeps its own data). The tag alone opens nothing: the pass is still needed, valid for that door. A tag can also be made for a door without the rule, as a shortcut to it.
+
+**From the local network.** The check looks at the address of the phone and at every address a proxy adds on the way (`X-Forwarded-For`, `X-Real-IP`): all must be private (10.x, 172.16–31.x, 192.168.x, IPv6 fc00::/7, link-local). A phone on the site Wi-Fi that reaches UHPPOTE Desk through its public name passes when the router or proxy shows it with its private address; through a tunnel (e.g. Cloudflare Tunnel) every phone looks external: give guests the local address instead.
+
+**Limits.** These rules make the casual use from afar harder, they are not a lock: a position can be faked with the right apps, a QR code can be photographed and the photo used from home together with the pass. The local network is the strongest of the three, but anyone on the site Wi-Fi counts as local. The position needs the page in HTTPS (or `localhost`) and the permission of the browser.
+
+Refused attempts are recorded in the pass history and sent as `guest.refused` with outcome `notLocal`, `tooFar` or `tagRequired`.
 
 ## Notifications, webhooks and rules
 
@@ -73,13 +122,15 @@ The webhook `data` is:
 {
   "passId": 7,
   "guestName": "Mario",
+  "personId": null,
+  "personName": null,
   "outcome": "ok",
   "createdBy": "admin",
   "timestamp": "2026-10-20 10:15:02"
 }
 ```
 
-`outcome` is `ok` for `guest.opened`, otherwise one of `otherDevice`, `wrongPin`, `locked`, `notYet`, `outsideHours`, `expired`, `used`, `revoked`. In a rule message `{person}` is the guest's name.
+`outcome` is `ok` for `guest.opened`, otherwise one of `otherDevice`, `wrongPin`, `locked`, `notYet`, `outsideHours`, `expired`, `used`, `revoked`, `notLocal`, `tooFar`, `tagRequired`. `personId` and `personName` are those of the person the pass belongs to, `null` otherwise. In a rule message `{person}` is the guest's name.
 
 ## Making the links reachable from outside
 
@@ -89,7 +140,7 @@ If you prefer to expose to the internet only what guests need, the proxy can for
 
 | Path | Why |
 |---|---|
-| `/g/` | The guest page |
+| `/g/` | The guest page (and the tags at the doors, `/g/tag/`) |
 | `/api/guest/` | Its API (pass, door opening) |
 | `/assets/` | Scripts and styles of the page |
 | `/api/health` | Check for a newer version |

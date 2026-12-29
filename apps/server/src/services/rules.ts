@@ -228,12 +228,12 @@ export class RuleEngine {
       }
       this.openedByRule.set(door.id, Date.now())
       try {
-        await this.deps.gateway.run(
+        await this.deps.gateway.openDoor(
           { id: null, username: `rule:${rule.name}` },
-          controller.id,
+          { kind: 'rule', name: rule.name },
+          door,
           'open-door',
-          { door: door.door, name: door.name, source: 'rule', ruleId: rule.id },
-          (client, target) => client.openDoor(target, door.door),
+          { source: 'rule', ruleId: rule.id },
         )
       } catch (err) {
         errors.push(t.t('notify.rule.openFailed', { door: door.name, error: t.error(err) }))

@@ -1,17 +1,20 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { plateMatchKey } from '@uhppote-desk/shared'
 import type {
+  DoorGuestRules,
   GuestOpenDto,
   GuestOutcome,
   GuestPassDto,
   GuestPassInput,
   GuestStatus,
+  GuestViewDoor,
   GuestViewDto,
 } from '@uhppote-desk/shared'
 import { HttpError } from '../auth/auth.js'
 import { hashPassword, verifyPassword } from '../auth/password.js'
 import { fromBool, toBool, weekdaysFromString, weekdaysToString, type Db } from '../db/database.js'
 import type { ControllerRepo } from '../db/repos.js'
+import { distanceMetres } from '../util/net.js'
 import { localDateTime, parseLocal } from '../util/time.js'
 import { inWindow, minuteOfDay } from './anomalies.js'
 import type { IntegrationEvents } from './integrationEvents.js'
@@ -46,6 +49,8 @@ interface PassRow {
   opens: number
   last_open_at: string | null
   plates: string
+  person_id: number | null
+  person_name: string | null
 }
 
 const SELECT = `
@@ -53,8 +58,10 @@ const SELECT = `
          (SELECT COUNT(*) FROM guest_opens o WHERE o.pass_id = g.id AND o.outcome = 'ok') AS opens,
          (SELECT MAX(o.at) FROM guest_opens o WHERE o.pass_id = g.id AND o.outcome = 'ok') AS last_open_at,
          (SELECT json_group_array(p.plate) FROM (SELECT plate FROM plates WHERE guest_pass_id = g.id ORDER BY id) p)
-           AS plates
-  FROM guest_passes g`
+           AS plates,
+         TRIM(pe.last_name || ' ' || pe.first_name) AS person_name
+  FROM guest_passes g
+  LEFT JOIN people pe ON pe.id = g.person_id`
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 
@@ -102,14 +109,45 @@ function map(r: PassRow): GuestPassDto {
     opens: r.opens,
     lastOpenAt: r.last_open_at,
     plates: JSON.parse(r.plates) as string[],
+    personId: r.person_id,
+    personName: r.person_name,
   }
   return { ...dto, status: guestStatus(dto) }
+}
+
+/** A door of a pass, with the rules of where the pass may open it and the secret of its tag. */
+export interface GuestDoor {
+  id: number
+  name: string
+  controllerId: number
+  door: number
+  rules: DoorGuestRules
+  tag: string | null
 }
 
 /** The pass and door a guest may open now, after the checks of `authorize`. */
 export interface GuestGrant {
   pass: GuestPassDto
-  door: { id: number; name: string; controllerId: number; door: number }
+  door: GuestDoor
+}
+
+/** Where the guest's phone is: from the local network, from the tag at a door, its position. */
+export interface GuestPlace {
+  local: boolean
+  tag?: string | undefined
+  location?: { lat: number; lon: number; accuracy: number } | undefined
+}
+
+/**
+ * Is the phone near enough to the door? Its position may be off by its accuracy: the pass may open if the door
+ * is within the radius plus the accuracy (up to the radius again, so that a very vague position is not enough).
+ */
+export function nearDoor(
+  door: { lat: number; lon: number; radius: number },
+  phone: { lat: number; lon: number; accuracy: number },
+): { ok: boolean; distance: number } {
+  const distance = distanceMetres(door, phone)
+  return { ok: distance <= door.radius + Math.min(phone.accuracy, door.radius), distance: Math.round(distance) }
 }
 
 /**
@@ -153,7 +191,7 @@ export class GuestService {
     const id = this.db.tx(() => {
       const passId = this.db.run(
         `INSERT INTO guest_passes (name, note, token_hash, door_ids, valid_from, valid_to, weekdays, time_from, time_to,
-         max_opens, pin_hash, bind_device, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         max_opens, pin_hash, bind_device, created_by, person_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           input.name,
           input.note,
@@ -168,6 +206,7 @@ export class GuestService {
           pinHash,
           fromBool(input.bindDevice),
           createdBy,
+          input.personId,
         ],
       ).lastInsertRowid
       this.setPlates(passId, input.plates)
@@ -181,7 +220,7 @@ export class GuestService {
     this.setPlates(id, input.plates)
     this.db.run(
       `UPDATE guest_passes SET name = ?, note = ?, door_ids = ?, valid_from = ?, valid_to = ?, weekdays = ?,
-         time_from = ?, time_to = ?, max_opens = ?, bind_device = ? WHERE id = ?`,
+         time_from = ?, time_to = ?, max_opens = ?, bind_device = ?, person_id = ? WHERE id = ?`,
       [
         input.name,
         input.note,
@@ -193,6 +232,7 @@ export class GuestService {
         input.timeTo,
         input.maxOpens,
         fromBool(input.bindDevice),
+        input.personId,
         id,
       ],
     )
@@ -246,11 +286,22 @@ export class GuestService {
   // --- the guest side -------------------------------------------------------------------------------
 
   /** Doors of the pass that still exist and are usable. */
-  private doors(p: GuestPassDto): GuestGrant['door'][] {
+  private doors(p: GuestPassDto): GuestDoor[] {
     return p.doorIds.flatMap((id) => {
       const d = this.controllers.door(id)
       const c = d && this.controllers.get(d.controllerId)
-      return d?.active && c?.enabled ? [{ id: d.id, name: d.name, controllerId: d.controllerId, door: d.door }] : []
+      return d?.active && c?.enabled
+        ? [
+            {
+              id: d.id,
+              name: d.name,
+              controllerId: d.controllerId,
+              door: d.door,
+              rules: d.guestRules,
+              tag: this.controllers.doorGuestTag(d.id),
+            },
+          ]
+        : []
     })
   }
 
@@ -287,13 +338,32 @@ export class GuestService {
     return deviceSecret && hash(deviceSecret) === row.device_hash ? 'bound' : 'other'
   }
 
-  /** The link page: who the pass is for, the doors, the validity, and whether a PIN is needed here. */
-  view(token: string, deviceSecret: string | undefined, ip: string): GuestViewDto {
+  /**
+   * The link page: who the pass is for, the doors, the validity, and whether a PIN is needed here. The doors that
+   * open only from their tag are listed only when the page was reached from that tag (first).
+   */
+  view(
+    token: string,
+    deviceSecret: string | undefined,
+    ip: string,
+    place: GuestPlace = { local: false },
+  ): GuestViewDto {
     const { pass, row } = this.resolve(token, ip)
     const device = this.deviceMatches(row, deviceSecret)
+    const doors: GuestViewDoor[] = this.doors(pass)
+      .map((d) => ({ d, viaTag: !!place.tag && d.tag === place.tag }))
+      .filter(({ d, viaTag }) => viaTag || !d.rules.tagOnly)
+      .sort((a, b) => Number(b.viaTag) - Number(a.viaTag))
+      .map(({ d, viaTag }) => ({
+        id: d.id,
+        name: d.name,
+        viaTag,
+        needsLocation: d.rules.location !== null,
+        notLocal: d.rules.localOnly && !place.local,
+      }))
     return {
       name: pass.name,
-      doors: this.doors(pass).map((d) => ({ id: d.id, name: d.name })),
+      doors,
       validFrom: pass.validFrom,
       validTo: pass.validTo,
       weekdays: pass.weekdays,
@@ -316,6 +386,7 @@ export class GuestService {
     deviceSecret: string,
     pin: string | undefined,
     ip: string,
+    place: GuestPlace = { local: false },
   ): Promise<GuestGrant> {
     const { pass, row } = this.resolve(token, ip)
     const door = this.doors(pass).find((d) => d.id === doorId)
@@ -327,6 +398,15 @@ export class GuestService {
     if (pass.status !== 'active') throw refuse(pass.status, 403, `guestStatus.${pass.status}`)
     const device = this.deviceMatches(row, deviceSecret)
     if (device === 'other') throw refuse('otherDevice', 403, 'guestOtherDevice')
+    // where the phone is (before the PIN: a refusal here must not count as a wrong PIN)
+    const { rules } = door
+    if (rules.tagOnly && (!place.tag || place.tag !== door.tag)) throw refuse('tagRequired', 403, 'guestTagRequired')
+    if (rules.localOnly && !place.local) throw refuse('notLocal', 403, 'guestNotLocal')
+    if (rules.location) {
+      if (!place.location) throw new HttpError(400, 'guestLocationRequired')
+      const near = nearDoor(rules.location, place.location)
+      if (!near.ok) throw refuse('tooFar', 403, 'guestTooFar', { distance: near.distance })
+    }
     if (row.pin_hash && device !== 'bound') {
       if (!pin) throw new HttpError(403, 'guestPinRequired')
       if (!(await verifyPassword(pin, row.pin_hash))) {
@@ -358,7 +438,13 @@ export class GuestService {
    * false (openings by a plate reader, which publishes its own event). `ip` is the address of the guest's phone,
    * or `plate:<plate>` for a plate reader.
    */
-  record(pass: GuestPassDto, door: GuestGrant['door'], outcome: GuestOutcome, ip: string, publish = true): void {
+  record(
+    pass: GuestPassDto,
+    door: Pick<GuestDoor, 'id' | 'name' | 'controllerId' | 'door'>,
+    outcome: GuestOutcome,
+    ip: string,
+    publish = true,
+  ): void {
     this.db.run('INSERT INTO guest_opens (pass_id, door_id, door_name, outcome, ip) VALUES (?, ?, ?, ?, ?)', [
       pass.id,
       door.id,
@@ -370,6 +456,8 @@ export class GuestService {
     this.bus.publishGuest(outcome === 'ok' ? 'guest.opened' : 'guest.refused', door.controllerId, door.door, {
       passId: pass.id,
       guestName: pass.name,
+      personId: pass.personId,
+      personName: pass.personName,
       outcome,
       createdBy: pass.createdBy,
       timestamp: localDateTime(),

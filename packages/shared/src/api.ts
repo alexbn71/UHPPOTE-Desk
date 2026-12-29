@@ -3,6 +3,7 @@ import {
   DOOR_OPEN_FOR,
   MOBILE_SESSION_DAYS,
   OPEN_CONFIRMATIONS,
+  REMOTE_OPEN_REASONS,
   RULE_SEVERITIES,
   TOKEN_ACCESS,
   WEBHOOK_EVENTS,
@@ -506,7 +507,31 @@ export interface DoorDto {
   delay: number
   /** A camera gives a photo of every event of the door (its address is only shown to administrators). */
   hasCamera: boolean
+  /** Where a guest pass may open the door. */
+  guestRules: DoorGuestRules
 }
+
+/** Smallest and largest radius (metres) around a door within which a pass may open it. */
+export const GUEST_RADIUS_MIN = 20
+export const GUEST_RADIUS_MAX = 5000
+
+/**
+ * Where a guest pass may open a door: only from the local network, only within a radius of the door (the phone's
+ * position), only from the tag (NFC or QR code) at the door; the door is then not listed in the pass page.
+ */
+export const doorGuestRulesSchema = z.object({
+  localOnly: z.boolean().default(false),
+  tagOnly: z.boolean().default(false),
+  location: z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lon: z.number().min(-180).max(180),
+      radius: z.number().int().min(GUEST_RADIUS_MIN).max(GUEST_RADIUS_MAX),
+    })
+    .nullable()
+    .default(null),
+})
+export type DoorGuestRules = z.infer<typeof doorGuestRulesSchema>
 
 /** The camera of a door: the address of a still image (JPEG), empty = none. */
 export const doorCameraSchema = z.object({
@@ -571,7 +596,35 @@ export interface EventDto {
   /** The plate read at the door around a card swipe (by a plate reader of the same door). */
   plate: string | null
   plateReadId: number | null
+  /** Who a remote opening came from, when UHPPOTE Desk sent it; null for any other event. */
+  openedBy: OpenedBy | null
 }
+
+/**
+ * Where a remote opening sent by UHPPOTE Desk came from: an operator in the web app, a phone with the mobile app,
+ * an API token (e.g. Home Assistant), a guest pass, an MQTT command, an automation rule, a plate reader, the
+ * button of a Telegram notification.
+ */
+export const OPEN_SOURCES = ['operator', 'app', 'token', 'guest', 'mqtt', 'rule', 'plate', 'telegram'] as const
+export type OpenSource = (typeof OPEN_SOURCES)[number]
+
+export interface OpenedBy {
+  kind: OpenSource
+  /** Operator, token, pass, rule, plate or Telegram user. */
+  name: string
+  guestPassId: number | null
+}
+
+/**
+ * The event is a person's access: a card swipe, or a remote opening by a pass that belongs to a person
+ * (a virtual card). Attendance, persons inside and the access webhooks count these.
+ */
+export const isPersonAccess = (e: Pick<EventDto, 'type' | 'personId' | 'openedBy'>): boolean =>
+  e.type === 1 || (e.openedBy?.kind === 'guest' && e.personId !== null)
+
+/** The card number of an event worth showing: 0 for a remote opening, whose card number means nothing. */
+export const eventCard = (e: Pick<EventDto, 'card' | 'reason'>): number =>
+  REMOTE_OPEN_REASONS.has(e.reason) ? 0 : e.card
 
 /** Card swipes counted as granted/denied. */
 export interface AccessCounts {
@@ -874,6 +927,8 @@ export const guestPassInputSchema = z
       .array(z.lazy(() => plateTextSchema))
       .max(5)
       .default([]),
+    /** The person the pass belongs to (a virtual card): its openings count as that person's accesses. */
+    personId: z.number().int().positive().nullable().default(null),
   })
   .refine((g) => g.validFrom < g.validTo, { message: 'The start must precede the end', path: ['validTo'] })
   .refine((g) => (g.timeFrom === null) === (g.timeTo === null), {
@@ -907,6 +962,8 @@ export interface GuestPassDto {
   lastOpenAt: string | null
   status: GuestStatus
   plates: string[]
+  personId: number | null
+  personName: string | null
 }
 
 /** A new link: returned only when the pass is created or its link regenerated. */
@@ -930,7 +987,7 @@ export interface GuestOpenDto {
 /** What the guest sees in the link page. */
 export interface GuestViewDto {
   name: string
-  doors: { id: number; name: string }[]
+  doors: GuestViewDoor[]
   validFrom: string
   validTo: string
   weekdays: boolean[]
@@ -945,8 +1002,43 @@ export interface GuestViewDto {
   otherDevice: boolean
 }
 
-export const guestOpenSchema = z.object({ pin: guestPinSchema.optional() })
+/** A door in the pass page. */
+export interface GuestViewDoor {
+  id: number
+  name: string
+  /** Opened from the tag at the door: the page was reached from it. */
+  viaTag: boolean
+  /** The phone's position is sent with the opening (the door may be opened only near it). */
+  needsLocation: boolean
+  /** Only from the local network, and this request does not come from it. */
+  notLocal: boolean
+}
+
+/** The secret of a door's tag (NFC or QR code), part of the address written in it. */
+export const guestTagSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/)
+
+export const guestOpenSchema = z.object({
+  pin: guestPinSchema.optional(),
+  /** The tag the page was reached from. */
+  tag: guestTagSchema.optional(),
+  /** The phone's position, for the doors that may be opened only near them. */
+  location: z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lon: z.number().min(-180).max(180),
+      /** Metres. */
+      accuracy: z.number().min(0).max(100_000),
+    })
+    .optional(),
+})
 export const guestTokenParam = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/) })
+/** The address written in a door's tag, as administrators see it. */
+export interface DoorGuestTagDto {
+  tag: string
+  link: string
+  /** QR code of the address (SVG), to print and stick at the door. */
+  qr: string
+}
 
 // ---------------------------------------------------------------------------
 // Licence plates (plate readers such as AgentDVR open doors for known vehicles)

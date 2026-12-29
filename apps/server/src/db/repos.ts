@@ -4,8 +4,10 @@ import type {
   ControllerDto,
   ControllerSettings,
   DoorDto,
+  DoorGuestRules,
   EventDto,
   EventStatsDto,
+  OpenSource,
   PersonDto,
 } from '@uhppote-desk/shared'
 import { DEFAULT_CONTROLLER_OPTIONS_SETTINGS, DEFAULT_EXPANSION_BOARD } from '@uhppote-desk/shared'
@@ -100,6 +102,12 @@ interface DoorRow {
   mode: number
   delay: number
   camera_url: string
+  guest_local_only: number
+  guest_tag_only: number
+  guest_tag: string | null
+  guest_lat: number | null
+  guest_lon: number | null
+  guest_radius: number | null
 }
 
 export interface ControllerRecord extends Omit<ControllerDto, 'online' | 'doors'> {
@@ -149,6 +157,14 @@ function mapDoor(r: DoorRow): DoorDto {
     mode: r.mode,
     delay: r.delay,
     hasCamera: !!r.camera_url,
+    guestRules: {
+      localOnly: toBool(r.guest_local_only),
+      tagOnly: toBool(r.guest_tag_only),
+      location:
+        r.guest_lat !== null && r.guest_lon !== null && r.guest_radius !== null
+          ? { lat: r.guest_lat, lon: r.guest_lon, radius: r.guest_radius }
+          : null,
+    },
   }
 }
 
@@ -258,6 +274,36 @@ export class ControllerRepo {
 
   setDoorCamera(id: number, url: string): boolean {
     return this.db.run('UPDATE doors SET camera_url = ? WHERE id = ?', [url, id]).changes > 0
+  }
+
+  /** Where a guest pass may open the door; a door that needs its tag gets one if it has none yet. */
+  setDoorGuestRules(id: number, r: DoorGuestRules, newTag: () => string): boolean {
+    const changed =
+      this.db.run(
+        `UPDATE doors SET guest_local_only = ?, guest_tag_only = ?, guest_lat = ?, guest_lon = ?, guest_radius = ?
+         WHERE id = ?`,
+        [
+          fromBool(r.localOnly),
+          fromBool(r.tagOnly),
+          r.location?.lat ?? null,
+          r.location?.lon ?? null,
+          r.location?.radius ?? null,
+          id,
+        ],
+      ).changes > 0
+    if (changed && r.tagOnly && !this.doorGuestTag(id)) this.setDoorGuestTag(id, newTag())
+    return changed
+  }
+
+  /** Secret of the door's tag (NFC or QR code); null = none yet. */
+  doorGuestTag(id: number): string | null {
+    return (
+      this.db.get<{ guest_tag: string | null }>('SELECT guest_tag FROM doors WHERE id = ?', [id])?.guest_tag ?? null
+    )
+  }
+
+  setDoorGuestTag(id: number, tag: string): void {
+    this.db.run('UPDATE doors SET guest_tag = ? WHERE id = ?', [tag, id])
   }
 
   updateDoor(id: number, d: Pick<DoorDto, 'name' | 'active' | 'attendance' | 'presence' | 'mode' | 'delay'>): boolean {
@@ -736,7 +782,8 @@ export interface NewEvent {
 const EVENT_SELECT = `
   SELECT e.id, e.controller_id, c.name AS controller_name, e.idx, e.type, e.granted, e.door, d.name AS door_name, e.direction,
          e.card, e.person_id, TRIM(p.last_name || ' ' || p.first_name) AS person_name, e.timestamp, e.reason, e.received_at,
-         e.photo, e.plate, e.plate_read_id, pr.photo AS plate_photo, k.description AS card_description
+         e.photo, e.plate, e.plate_read_id, pr.photo AS plate_photo, k.description AS card_description,
+         e.opened_by_kind, e.opened_by, e.guest_pass_id
   FROM events e
   JOIN controllers c ON c.id = e.controller_id
   LEFT JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door
@@ -765,6 +812,9 @@ interface EventRow {
   plate_read_id: number | null
   plate_photo: string | null
   card_description: string | null
+  opened_by_kind: OpenSource | null
+  opened_by: string | null
+  guest_pass_id: number | null
 }
 
 function mapEvent(r: EventRow): EventDto {
@@ -788,6 +838,10 @@ function mapEvent(r: EventRow): EventDto {
     hasPhoto: r.photo !== null || r.plate_photo !== null,
     plate: r.plate,
     plateReadId: r.plate_read_id,
+    openedBy:
+      r.opened_by_kind === null
+        ? null
+        : { kind: r.opened_by_kind, name: r.opened_by ?? '', guestPassId: r.guest_pass_id },
   }
 }
 
@@ -975,12 +1029,12 @@ export class EventRepo {
     )
   }
 
-  /** Granted swipes on the readers marked for attendance in the period. */
+  /** Granted swipes (and openings by a person's pass) on the readers marked for attendance in the period. */
   attendancePunches(from: string, to: string): { personId: number; timestamp: string; direction: number }[] {
     return this.db.all(
       `SELECT e.person_id AS personId, e.timestamp, e.direction FROM events e
        JOIN doors d ON d.controller_id = e.controller_id AND d.door = e.door AND d.attendance = 1
-       WHERE e.type = 1 AND e.granted = 1 AND e.person_id IS NOT NULL AND e.timestamp BETWEEN ? AND ?
+       WHERE (e.type = 1 OR e.opened_by_kind = 'guest') AND e.granted = 1 AND e.person_id IS NOT NULL AND e.timestamp BETWEEN ? AND ?
        ORDER BY e.timestamp`,
       [from, to],
     )

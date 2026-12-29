@@ -325,9 +325,9 @@ export function registerControllerRoutes(app: FastifyInstance, ctx: AppContext):
         )
       await ctx.mobile.verifyOpen(relyingParty(ctx, req), user.deviceId, door.id, webauthn)
     }
-    await ctx.gateway.run(req.user, door.controllerId, 'open-door', { door: door.door, name: door.name }, (client, t) =>
-      client.openDoor(t, door.door),
-    )
+    // who opened: the operator, the phone with the mobile app, the API token (e.g. Home Assistant)
+    const kind = user.tokenId !== null ? 'token' : user.deviceId !== null ? 'app' : 'operator'
+    await ctx.gateway.openDoor(req.user, { kind, name: user.displayName || user.username }, door)
     return { ok: true }
   })
 

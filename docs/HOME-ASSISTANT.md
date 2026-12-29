@@ -173,8 +173,8 @@ For Node-RED or other systems; `<base>` is `MQTT_BASE_TOPIC` (default `uhppote-d
 | `<base>/<serial>/availability` | yes | `online` / `offline` of the controller |
 | `<base>/<serial>/state` | yes | JSON: `online`, `lastSeenAt`, `controllerTime`, `driftSeconds`, `forceLock`, `fireAlarm`, `systemError`, `doors: { "1": { open, unlocked, button }, … }` |
 | `<base>/<serial>/event` | no | Every event stored by UHPPOTE Desk, JSON (same fields as the events API) |
-| `<base>/<serial>/door/<n>/event` | no | Recent events of the door, JSON with `event_type` (see above) |
-| `<base>/<serial>/door/<n>/last_access` | yes | Last card swipe of the door, JSON |
+| `<base>/<serial>/door/<n>/event` | no | Recent events of the door, JSON with `event_type` (see above); `opened_by` says who asked for a remote opening sent by UHPPOTE Desk (see [GUESTS.md](GUESTS.md#who-opened)) |
+| `<base>/<serial>/door/<n>/last_access` | yes | Last card swipe of the door (or opening by a guest pass that belongs to a person), JSON |
 | `<base>/<serial>/sync_time` | — | **Command**: any payload sets the controller clock to the server time |
 | `<base>/<serial>/door/<n>/open` | — | **Command**: any payload opens the door |
 | `<base>/<serial>/door/<n>/mode` | yes | Door mode: `controlled`, `normally_open`, `normally_closed` |

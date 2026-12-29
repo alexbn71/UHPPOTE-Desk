@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { KNOWN_REASONS } from '@uhppote-desk/shared'
+import { KNOWN_REASONS, type OpenedBy } from '@uhppote-desk/shared'
 
 const known = new Set<number>(KNOWN_REASONS)
 
@@ -25,6 +25,8 @@ export function useCodes() {
       t(`codes.attendanceStatus.${s}` as 'codes.attendanceStatus.presente', { defaultValue: s }),
     anomaly: (a: string) => t(`codes.anomaly.${a}` as 'codes.anomaly.singlePunch', { defaultValue: a }),
     cardStatus: (s: 'active' | 'lost' | 'disabled') => t(`codes.cardStatus.${s}`),
+    /** Who opened a door remotely: "Pass: Mario Rossi", "API token: Home Assistant", … */
+    openedBy: (o: OpenedBy) => `${t(`codes.openSource.${o.kind}`)}: ${o.name}`,
     syncStatus: (s: string) => t(`codes.syncStatus.${s}` as 'codes.syncStatus.ok', { defaultValue: s }),
     weekdaysText: (w: boolean[]) => {
       if (w.every(Boolean)) return t('codes.weekdays.every')

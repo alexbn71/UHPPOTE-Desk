@@ -3,7 +3,7 @@ import { IconArrowDownRight, IconArrowUpRight, IconCamera, IconCheck, IconX } fr
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EventDto } from '@uhppote-desk/shared'
-import { ALARM_REASONS } from '@uhppote-desk/shared'
+import { ALARM_REASONS, eventCard } from '@uhppote-desk/shared'
 import { useCodes } from '../lib/codes'
 import { fmtDateTime } from '../lib/format'
 
@@ -156,16 +156,21 @@ export function EventsTable({ events, showController = true }: { events: EventDt
               <Table.Td>{codes.eventType(e.type)}</Table.Td>
               <Table.Td>
                 {e.personName ??
-                  (e.card ? (
+                  (eventCard(e) ? (
                     <Text span c="dimmed">
                       {t('events.cardOnly', { n: e.card })}
                     </Text>
                   ) : (
                     '—'
                   ))}
-                {e.cardDescription && (
+                {e.cardDescription && eventCard(e) > 0 && (
                   <Text size="xs" c="dimmed">
                     {e.cardDescription}
+                  </Text>
+                )}
+                {e.openedBy && (
+                  <Text size="xs" c="dimmed">
+                    {codes.openedBy(e.openedBy)}
                   </Text>
                 )}
               </Table.Td>

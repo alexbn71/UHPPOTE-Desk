@@ -542,6 +542,25 @@ await call('POST', '/guests', {
   timeTo: '21:00',
   bindDevice: true,
 })
+// an employee left the keys in the car: a pass of the person for the day (a virtual card), used once
+const keys = await call<{ token: string }>('POST', '/guests', {
+  name: 'Smith (keys in the car)',
+  doorIds: [door(1), door(2)],
+  validFrom: at(today, '00:00'),
+  validTo: at(new Date(today.getTime() + 86_400_000), '00:00'),
+  bindDevice: true,
+  personId: smith.id,
+})
+// from the guest's phone: no session (call() would keep the guest's device cookie instead of the session)
+const opened = await fetch(`${BASE}/api/guest/${keys.token}/doors/${door(1)}/open`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: '{}',
+})
+if (!opened.ok) throw new Error(`guest opening: ${opened.status} ${await opened.text()}`)
+await call('POST', `/controllers/${controller.id}/collect`)
+// the side door opens with a pass only on the site Wi-Fi, from the tag at the door
+await call('PUT', `/doors/${door(2)}/guest-rules`, { localOnly: true, tagOnly: true })
 const camera = await call<{ key: string }>('POST', '/plate-readers', {
   name: 'Gate camera',
   doorId: door(1),

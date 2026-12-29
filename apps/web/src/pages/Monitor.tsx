@@ -2,6 +2,7 @@ import { Avatar, Badge, Card, Grid, Group, Image, Select, Stack, Switch, Text, T
 import { IconUser } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { eventCard, isPersonAccess } from '@uhppote-desk/shared'
 import { EventsTable, GrantedBadge, PageHeader } from '../components/common'
 import { useCodes } from '../lib/codes'
 import { fmtDateTime } from '../lib/format'
@@ -20,11 +21,12 @@ export function MonitorPage() {
   const events = useMemo(
     () =>
       live.events.filter(
-        (e) => (!controllerId || e.controllerId === Number(controllerId)) && (!onlySwipes || e.type === 1),
+        (e) => (!controllerId || e.controllerId === Number(controllerId)) && (!onlySwipes || isPersonAccess(e)),
       ),
     [live.events, controllerId, onlySwipes],
   )
-  const last = events.find((e) => e.type === 1)
+  // the last card swipe, or opening by a person's pass (a virtual card)
+  const last = events.find(isPersonAccess)
 
   return (
     <>
@@ -70,8 +72,9 @@ export function MonitorPage() {
                   {last.personName ?? t('monitor.unregisteredCard')}
                 </Text>
                 <Text c="dimmed" ta="center">
-                  {t('monitor.cardN', { n: last.card })}
-                  {last.cardDescription && ` · ${last.cardDescription}`}
+                  {eventCard(last) > 0
+                    ? `${t('monitor.cardN', { n: last.card })}${last.cardDescription ? ` · ${last.cardDescription}` : ''}`
+                    : last.openedBy && codes.openedBy(last.openedBy)}
                 </Text>
                 <GrantedBadge granted={last.granted} />
                 <Text size="sm">{codes.reason(last.reason)}</Text>

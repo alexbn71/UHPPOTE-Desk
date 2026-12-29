@@ -2,7 +2,9 @@ import { EventEmitter } from 'node:events'
 import type { Logger } from '@uhppote-desk/protocol'
 import {
   ALARM_REASONS,
+  eventCard,
   inputEventOf,
+  isPersonAccess,
   translator,
   type ControllerLiveState,
   type DoorDto,
@@ -110,13 +112,15 @@ export class IntegrationEvents extends EventEmitter<{ event: [IntegrationEvent] 
     // alarms are recognised by their reason (door open too long, forced, fire, …); other
     // controller events (power on, reset) are not forwarded
     const input = inputEventOf(e.reason)
+    // a remote opening by a pass that belongs to a person is that person's access (a virtual card)
+    const access = isPersonAccess(e)
     const type: WebhookEvent | null = input
       ? input.open
         ? 'input.opened'
         : 'input.closed'
       : ALARM_REASONS.has(e.reason)
         ? 'alarm'
-        : e.type === 1
+        : access
           ? e.granted
             ? 'access.granted'
             : 'access.denied'
@@ -129,7 +133,7 @@ export class IntegrationEvents extends EventEmitter<{ event: [IntegrationEvent] 
     const data = {
       index: e.index,
       eventType: e.type,
-      card: e.card || null,
+      card: eventCard(e) || null,
       cardDescription: e.cardDescription,
       personId: e.personId,
       personName: e.personName,
@@ -138,6 +142,8 @@ export class IntegrationEvents extends EventEmitter<{ event: [IntegrationEvent] 
       reasonCode: e.reason,
       reason: en.reason(e.reason),
       timestamp: e.timestamp,
+      // who opened, for the remote openings sent by UHPPOTE Desk (pass, operator, API token, MQTT, rule, …)
+      openedBy: e.openedBy,
       // the plate read at the door just before the swipe (door camera with plate recognition)
       ...(e.type === 1 && { plate: e.plate }),
       ...(input && { input: `A${input.input}`, open: input.open }),

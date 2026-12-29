@@ -5,6 +5,7 @@ import type { AuditLog } from '../db/audit.js'
 import type { ControllerRecord, ControllerRepo } from '../db/repos.js'
 import type { SessionUser } from '../auth/auth.js'
 import { HttpError } from '../auth/auth.js'
+import type { OpenOrigin, RemoteOpenService } from '../services/remoteOpens.js'
 
 export type Actor = Pick<SessionUser, 'id' | 'username'> | null
 
@@ -156,5 +157,30 @@ export class ControllerGateway {
     }
     if (opts.audit === false) return exec()
     return this.audit.track(actor, action, `controller:${c.serial}`, details, exec)
+  }
+
+  /** Records who opens doors remotely (set by the application context). */
+  remoteOpens: Pick<RemoteOpenService, 'begin'> | null = null
+
+  /**
+   * Opens a door remotely. Who asked (`origin`) is recorded first, to be linked to the event the controller
+   * records for the opening.
+   */
+  async openDoor(
+    actor: Actor,
+    origin: OpenOrigin,
+    door: { controllerId: number; door: number; name: string },
+    action = 'open-door',
+    details: Record<string, unknown> = {},
+  ): Promise<void> {
+    const pending = this.remoteOpens?.begin(origin, door.controllerId, door.door)
+    try {
+      await this.run(actor, door.controllerId, action, { door: door.door, name: door.name, ...details }, (client, t) =>
+        client.openDoor(t, door.door),
+      )
+    } catch (err) {
+      pending?.cancel()
+      throw err
+    }
   }
 }

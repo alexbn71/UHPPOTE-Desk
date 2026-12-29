@@ -267,12 +267,12 @@ export class NotificationService {
     }
     const user = q.from.username ? `@${q.from.username}` : (q.from.first_name ?? String(q.from.id))
     try {
-      await this.deps.gateway.run(
+      await this.deps.gateway.openDoor(
         { id: null, username: `telegram:${q.from.username ?? q.from.id}` },
-        controller.id,
+        { kind: 'telegram', name: user },
+        door,
         'open-door',
-        { door: door.door, name: door.name, source: 'telegram', telegramUserId: q.from.id },
-        (client, target) => client.openDoor(target, door.door),
+        { source: 'telegram', telegramUserId: q.from.id },
       )
     } catch (err) {
       await answer(t.t('notify.openFailed', { door: door.name, error: t.error(err) }))

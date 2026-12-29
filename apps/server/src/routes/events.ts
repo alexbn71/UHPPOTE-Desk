@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import type { WsMessage } from '@uhppote-desk/shared'
-import { eventQuerySchema, idParam } from '@uhppote-desk/shared'
+import { eventCard, eventQuerySchema, idParam } from '@uhppote-desk/shared'
 import { HttpError, requireRole } from '../auth/auth.js'
 import type { AppContext } from '../context.js'
 import { toCsv } from '../util/csv.js'
@@ -43,6 +43,7 @@ export function registerEventRoutes(app: FastifyInstance, ctx: AppContext): void
         'card',
         'cardDescription',
         'person',
+        'openedBy',
         'outcome',
         'reason',
         'index',
@@ -53,9 +54,10 @@ export function registerEventRoutes(app: FastifyInstance, ctx: AppContext): void
         e.doorName ?? e.door,
         tr.eventType(e.type),
         tr.direction(e.direction),
-        e.card || '',
+        eventCard(e) || '',
         e.cardDescription,
         e.personName,
+        e.openedBy ? `${tr.t(`codes.openSource.${e.openedBy.kind}`)}: ${e.openedBy.name}` : '',
         e.granted ? h('granted') : h('denied'),
         tr.reason(e.reason),
         e.index,

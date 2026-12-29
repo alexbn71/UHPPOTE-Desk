@@ -8,10 +8,11 @@ import path from 'node:path'
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FakeController } from '@uhppote-desk/protocol/testing'
-import type { GuestLinkDto, GuestPassDto, GuestViewDto } from '@uhppote-desk/shared'
+import type { DoorDto, DoorGuestTagDto, EventDto, GuestLinkDto, GuestPassDto, GuestViewDto } from '@uhppote-desk/shared'
 import { buildApp } from '../../src/app.js'
 import type { AppConfig } from '../../src/config.js'
 import { createContext, type AppContext } from '../../src/context.js'
+import { presence } from '../../src/routes/presence.js'
 import type { IntegrationEvent } from '../../src/services/integrationEvents.js'
 import { addDays, localDate, localDateTime } from '../../src/util/time.js'
 
@@ -75,23 +76,26 @@ async function api(method: string, url: string, body?: unknown, session = cookie
 }
 
 /** A guest's browser: keeps its own device cookie, like a phone. */
-function phone(ip = '10.0.0.1') {
+function phone(ip = '10.0.0.1', extraHeaders: Record<string, string> = {}) {
   let device = ''
   const send = async (method: string, url: string, body?: unknown) => {
     const r = await app.inject({
       method: method as 'GET',
       url: `/api${url}`,
       remoteAddress: ip,
-      headers: device ? { cookie: `uhd_guest=${device}` } : {},
+      headers: { ...extraHeaders, ...(device ? { cookie: `uhd_guest=${device}` } : {}) },
       ...(body !== undefined ? { payload: body as object } : {}),
     })
     device = r.cookies.find((c) => c.name === 'uhd_guest')?.value ?? device
     return r
   }
   return {
-    view: (token: string) => send('GET', `/guest/${token}`),
+    view: (token: string, tag?: string) => send('GET', `/guest/${token}${tag ? `?tag=${tag}` : ''}`),
     open: (token: string, doorId: number, pin?: string) =>
       send('POST', `/guest/${token}/doors/${doorId}/open`, pin === undefined ? {} : { pin }),
+    /** Opening with the tag the page was reached from and the phone's position. */
+    openWith: (token: string, doorId: number, body: Record<string, unknown>) =>
+      send('POST', `/guest/${token}/doors/${doorId}/open`, body),
   }
 }
 
@@ -345,5 +349,181 @@ describe('rate limiting', () => {
     for (let i = 0; i < 10; i++) expect((await attacker.view(`${'B'.repeat(21)}${i}`)).statusCode).toBe(404)
     expect((await attacker.view(token)).statusCode).toBe(429)
     expect((await phone('10.9.9.10').view(token)).statusCode).toBe(200)
+  })
+})
+
+/** Collects the events of the controller and returns the last one of a door, as stored. */
+async function lastEventOf(door: number): Promise<EventDto> {
+  await ctx.eventService.collect(controllerId)
+  return ctx.events.query({ controllerId, door, limit: 1, offset: 0 }).rows[0]!
+}
+
+const setRules = async (door: number, rules: Record<string, unknown>) => {
+  const r = await api('PUT', `/doors/${doorId(door)}/guest-rules`, rules)
+  expect(r.statusCode, r.body).toBe(200)
+  return r.json() as DoorDto
+}
+
+describe('who opened, passes of a person (#8)', () => {
+  // the controller's events reach the integrations (webhooks, MQTT) through the live hub
+  beforeAll(() => ctx.integrationEvents.start())
+  it("a pass that belongs to a person: its opening is the person's access, not an anonymous remote opening", async () => {
+    const person = await api('POST', '/people', {
+      code: 'V801',
+      lastName: 'Verdi',
+      firstName: 'Gino',
+      validFrom: '2020-01-01',
+      validTo: '2099-12-31',
+    })
+    expect(person.statusCode, person.body).toBe(200)
+    const personId = (person.json() as { id: number }).id
+    expect(
+      (
+        await api('POST', '/guests', {
+          name: 'X',
+          doorIds: [doorId(1)],
+          validFrom: now(),
+          validTo: inMinutes(9),
+          personId: 999999,
+        })
+      ).json().code,
+    ).toBe('personNotFound')
+    const { pass, token } = await createPass({ name: 'Gino (keys in the car)', personId })
+    expect(pass).toMatchObject({ personId, personName: 'Verdi Gino' })
+
+    published.length = 0
+    expect((await phone('10.0.8.1').open(token, doorId(1))).statusCode).toBe(200)
+    expect(published.find((e) => e.type === 'guest.opened')!.data).toMatchObject({ personId, personName: 'Verdi Gino' })
+
+    published.length = 0
+    const e = await lastEventOf(1)
+    expect(e).toMatchObject({
+      reason: 44,
+      personId,
+      personName: 'Verdi Gino',
+      openedBy: { kind: 'guest', name: 'Gino (keys in the car)', guestPassId: pass.id },
+    })
+    // the integrations get an access of the person, with who opened and no meaningless card number
+    const access = published.find((x) => x.event?.id === e.id)!
+    expect(access.type).toBe('access.granted')
+    expect(access.data).toMatchObject({
+      personId,
+      card: null,
+      openedBy: { kind: 'guest', guestPassId: pass.id },
+    })
+    expect(published.filter((x) => x.event?.id === e.id)).toHaveLength(1)
+    // the person is inside, as after a card swipe (no card number)
+    const inside = presence(ctx, 'today').inside.find((x) => x.personId === personId)
+    expect(inside).toMatchObject({ card: 0, door: ctx.controllers.door(doorId(1))!.name })
+    // the event history finds it by person, the CSV says who opened
+    expect(ctx.events.query({ personId, limit: 10, offset: 0 }).rows.map((r) => r.id)).toContain(e.id)
+    const csv = await api('GET', `/events/export.csv?personId=${personId}&lang=en`)
+    expect(csv.body).toContain('Opened by')
+    expect(csv.body).toContain('Pass: Gino (keys in the car)')
+  })
+
+  it('a pass without a person, an operator and a refused opening: who opened, no person', async () => {
+    const { pass, token } = await createPass({ name: 'Courier', doorIds: [doorId(2)] })
+    expect((await phone('10.0.8.2').open(token, doorId(2))).statusCode).toBe(200)
+    published.length = 0
+    expect(await lastEventOf(2)).toMatchObject({
+      personId: null,
+      openedBy: { kind: 'guest', name: 'Courier', guestPassId: pass.id },
+    })
+    expect(published.map((x) => x.type)).toContain('door.event')
+    expect(published.find((x) => x.type === 'door.event')!.data).toMatchObject({ openedBy: { kind: 'guest' } })
+
+    expect((await api('POST', `/doors/${doorId(3)}/open`, {})).statusCode).toBe(200)
+    expect(await lastEventOf(3)).toMatchObject({
+      personId: null,
+      openedBy: { kind: 'operator', name: 'Administrator' },
+    })
+
+    // the controller refuses: nothing is left waiting to be linked to a later event
+    fake.failOps.add(OPEN_DOOR)
+    const failed = await api('POST', `/doors/${doorId(4)}/open`, {})
+    fake.failOps.delete(OPEN_DOOR)
+    expect(failed.statusCode).not.toBe(200)
+    expect(ctx.db.get('SELECT COUNT(*) AS n FROM remote_opens WHERE door = 4 AND event_id IS NULL')).toEqual({ n: 0 })
+  })
+})
+
+describe('door rules for passes (#8)', () => {
+  it('only from the local network: the peer and every forwarded address must be local', async () => {
+    await setRules(2, { localOnly: true })
+    const { token } = await createPass({ doorIds: [doorId(1), doorId(2)] })
+    const remote = phone('203.0.113.7')
+    const view = (await remote.view(token)).json() as GuestViewDto
+    expect(view.doors.find((d) => d.id === doorId(2))).toMatchObject({ notLocal: true })
+    expect(view.doors.find((d) => d.id === doorId(1))).toMatchObject({ notLocal: false })
+    published.length = 0
+    expect((await remote.open(token, doorId(2))).json().code).toBe('guestNotLocal')
+    expect(published.map((e) => e.data.outcome)).toEqual(['notLocal'])
+    expect((await remote.open(token, doorId(1))).statusCode).toBe(200)
+    // a remote client cannot pass for a local one with the headers, nor through a local proxy
+    expect((await phone('203.0.113.8', { 'x-forwarded-for': '192.168.1.20' }).open(token, doorId(2))).json().code).toBe(
+      'guestNotLocal',
+    )
+    expect((await phone('192.168.1.2', { 'x-forwarded-for': '203.0.113.9' }).open(token, doorId(2))).json().code).toBe(
+      'guestNotLocal',
+    )
+    expect((await phone('192.168.1.2', { 'x-forwarded-for': '192.168.1.30' }).open(token, doorId(2))).statusCode).toBe(
+      200,
+    )
+    expect((await phone('10.0.9.1').open(token, doorId(2))).statusCode).toBe(200)
+    await setRules(2, {})
+  })
+
+  it('only near the door: the position is needed, too far is refused', async () => {
+    const door = await setRules(1, { location: { lat: 45.4642, lon: 9.19, radius: 50 } })
+    expect(door.guestRules.location).toEqual({ lat: 45.4642, lon: 9.19, radius: 50 })
+    expect(
+      (await api('PUT', `/doors/${doorId(1)}/guest-rules`, { location: { lat: 45, lon: 9, radius: 5 } })).statusCode,
+    ).toBe(400)
+    const { token } = await createPass()
+    const p = phone('10.0.9.2')
+    expect((await p.view(token)).json().doors[0]).toMatchObject({ needsLocation: true })
+    expect((await p.open(token, doorId(1))).json().code).toBe('guestLocationRequired')
+    // about 1.1 km north
+    const far = await p.openWith(token, doorId(1), { location: { lat: 45.4742, lon: 9.19, accuracy: 15 } })
+    expect(far.json()).toMatchObject({ code: 'guestTooFar' })
+    expect(far.json().params.distance).toBeGreaterThan(1000)
+    // about 70 m away with a 30 m accuracy: within the radius plus the accuracy
+    expect(
+      (await p.openWith(token, doorId(1), { location: { lat: 45.46483, lon: 9.19, accuracy: 30 } })).statusCode,
+    ).toBe(200)
+    // a very vague position is not enough (the accuracy counts up to the radius)
+    expect(
+      (await p.openWith(token, doorId(1), { location: { lat: 45.4662, lon: 9.19, accuracy: 5000 } })).json().code,
+    ).toBe('guestTooFar')
+    await setRules(1, {})
+  })
+
+  it('only from the tag at the door: not listed, opens with the tag, a new tag replaces the old one', async () => {
+    await setRules(3, { tagOnly: true })
+    const t = (await api('GET', `/doors/${doorId(3)}/guest-tag`)).json() as DoorGuestTagDto
+    expect(t.link).toBe(`https://doors.example.com/g/tag/${t.tag}`)
+    expect(t.qr).toMatch(/^<svg/)
+    // the same tag at the next request
+    expect(((await api('GET', `/doors/${doorId(3)}/guest-tag`)).json() as DoorGuestTagDto).tag).toBe(t.tag)
+
+    const { token } = await createPass({ doorIds: [doorId(1), doorId(3)] })
+    const p = phone('10.0.9.3')
+    expect(((await p.view(token)).json() as GuestViewDto).doors.map((d) => d.id)).toEqual([doorId(1)])
+    const fromTag = (await p.view(token, t.tag)).json() as GuestViewDto
+    expect(fromTag.doors[0]).toMatchObject({ id: doorId(3), viaTag: true })
+    expect(fromTag.doors.find((d) => d.id === doorId(1))).toMatchObject({ viaTag: false })
+
+    published.length = 0
+    expect((await p.open(token, doorId(3))).json().code).toBe('guestTagRequired')
+    expect(published.map((e) => e.data.outcome)).toEqual(['tagRequired'])
+    expect((await p.openWith(token, doorId(3), { tag: 'C'.repeat(22) })).json().code).toBe('guestTagRequired')
+    expect((await p.openWith(token, doorId(3), { tag: t.tag })).statusCode).toBe(200)
+
+    const renewed = (await api('POST', `/doors/${doorId(3)}/guest-tag`, {})).json() as DoorGuestTagDto
+    expect(renewed.tag).not.toBe(t.tag)
+    expect((await p.openWith(token, doorId(3), { tag: t.tag })).json().code).toBe('guestTagRequired')
+    expect((await p.openWith(token, doorId(3), { tag: renewed.tag })).statusCode).toBe(200)
+    await setRules(3, {})
   })
 })

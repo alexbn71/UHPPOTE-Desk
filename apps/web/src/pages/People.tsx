@@ -24,11 +24,12 @@ import {
 import { DateInput } from '@mantine/dates'
 import { useDebouncedValue } from '@mantine/hooks'
 import { modals } from '@mantine/modals'
-import { IconFileImport, IconPhoto, IconPlus, IconSearch, IconTrash, IconUser } from '@tabler/icons-react'
+import { IconFileImport, IconPhoto, IconPlus, IconSearch, IconTicket, IconTrash, IconUser } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CARD_DESCRIPTION_MAX, type PersonDto } from '@uhppote-desk/shared'
+import { useNavigate } from 'react-router'
+import { CARD_DESCRIPTION_MAX, type GuestPassDto, type PersonDto } from '@uhppote-desk/shared'
 import { CardDescriptionInput } from '../components/CardDescription'
 import { IconButton, PageHeader } from '../components/common'
 import { PlatesEditor } from '../components/PlatesEditor'
@@ -354,6 +355,55 @@ function CardsEditor({ person, readOnly, onChange }: { person: PersonDto; readOn
             </Group>
           </Alert>
         </>
+      )}
+      <VirtualCards person={person} />
+    </Stack>
+  )
+}
+
+/** The guest passes that belong to the person (virtual cards), and a button to make one. */
+function VirtualCards({ person }: { person: PersonDto }) {
+  const { t } = useTranslation()
+  const { can } = useAuth()
+  const navigate = useNavigate()
+  const passes = useQuery({
+    queryKey: ['guests'],
+    queryFn: () => api.get<GuestPassDto[]>('/guests'),
+    enabled: can('operator'),
+  })
+  if (!can('operator')) return null
+  const mine = (passes.data ?? []).filter((g) => g.personId === person.id)
+  return (
+    <Stack gap="xs">
+      <Group justify="space-between">
+        <Text fw={600} size="sm">
+          {t('people.virtualCards')}
+        </Text>
+        <Button
+          size="compact-sm"
+          variant="light"
+          leftSection={<IconTicket size={14} />}
+          onClick={() => void navigate(`/guests?person=${person.id}`)}
+        >
+          {t('people.newVirtualCard')}
+        </Button>
+      </Group>
+      {mine.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          {t('people.virtualCardsHint')}
+        </Text>
+      ) : (
+        mine.map((g) => (
+          <Group key={g.id} gap="xs">
+            <Text size="sm">{g.name}</Text>
+            <Badge variant="light" color={g.status === 'active' ? 'green' : 'gray'}>
+              {t(`codes.guestStatus.${g.status}`)}
+            </Badge>
+            <Text size="xs" c="dimmed">
+              {fmtDate(g.validFrom)} → {fmtDate(g.validTo)}
+            </Text>
+          </Group>
+        ))
       )}
     </Stack>
   )

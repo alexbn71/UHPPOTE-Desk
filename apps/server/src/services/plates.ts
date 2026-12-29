@@ -577,12 +577,12 @@ export class PlateService {
     const [opening, photo] = await Promise.all([
       open
         ? this.deps.gateway
-            .run(
+            .openDoor(
               { id: null, username: `plate:${reader.name}` },
-              door!.controllerId,
+              { kind: 'plate', name: best?.ownerName ? `${plate} (${best.ownerName})` : plate },
+              door!,
               'plate-open-door',
-              { door: door!.door, name: door!.name, plate, owner: best?.ownerName },
-              (client, tx) => client.openDoor(tx, door!.door),
+              { plate, owner: best?.ownerName },
             )
             .then(() => null)
             .catch((err: Error) => err)

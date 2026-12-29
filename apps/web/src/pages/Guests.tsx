@@ -8,6 +8,7 @@ import {
   Modal,
   MultiSelect,
   NumberInput,
+  Select,
   SimpleGrid,
   Stack,
   Switch,
@@ -29,10 +30,12 @@ import {
   IconPlus,
   IconShare,
   IconTrash,
+  IconUser,
   IconX,
 } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import type { GuestLinkDto, GuestOpenDto, GuestPassDto, GuestStatus, MobileDoorDto } from '@uhppote-desk/shared'
 import { MIN_PLATE_LENGTH, normalizePlate } from '@uhppote-desk/shared'
@@ -41,6 +44,7 @@ import { CopyButton } from '../components/CopyButton'
 import { api, notifyError, notifyOk } from '../lib/api'
 import { useCodes } from '../lib/codes'
 import { addDays, fmtDateTime, fmtDateTimeShort, today } from '../lib/format'
+import { usePeople } from '../lib/queries'
 
 interface Form {
   id?: number
@@ -60,6 +64,8 @@ interface Form {
   /** Editing a pass that already has a PIN: an empty field keeps it. */
   hadPin: boolean
   plates: string[]
+  /** The person the pass belongs to (a virtual card). */
+  personId: string | null
 }
 
 /** The link just created, to send to the guest. */
@@ -105,6 +111,7 @@ const emptyForm = (): Form => ({
   pin: '',
   hadPin: false,
   plates: [],
+  personId: null,
 })
 
 const formOf = (p: GuestPassDto): Form => ({
@@ -124,6 +131,7 @@ const formOf = (p: GuestPassDto): Form => ({
   pin: '',
   hadPin: p.hasPin,
   plates: p.plates,
+  personId: p.personId === null ? null : String(p.personId),
 })
 
 /** Guest passes: links that open some doors for a while, without card or app. */
@@ -138,6 +146,20 @@ export function GuestsPage() {
   const [share, setShare] = useState<Share | null>(null)
   const [history, setHistory] = useState<GuestPassDto | null>(null)
   const [showInactive, setShowInactive] = useState(false)
+  const people = usePeople()
+  const personOptions = (people.data ?? []).map((p) => ({
+    value: String(p.id),
+    label: `${p.lastName} ${p.firstName} (${p.code})`,
+  }))
+  // /guests?person=<id>: a new pass for that person (from the person's page)
+  const [params, setParams] = useSearchParams()
+  const forPerson = params.get('person')
+  useEffect(() => {
+    if (!forPerson || !people.data) return
+    const p = people.data.find((x) => String(x.id) === forPerson)
+    setParams({}, { replace: true })
+    if (p) setForm({ ...emptyForm(), personId: forPerson, name: `${p.firstName} ${p.lastName}`.trim() })
+  }, [forPerson, people.data, setParams])
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ['guests'] })
   const doorName = (id: number) => doors.data?.find((d) => d.id === id)?.name ?? `#${id}`
@@ -168,6 +190,7 @@ export function GuestsPage() {
         maxOpens: form.maxOpens === '' ? null : form.maxOpens,
         bindDevice: form.bindDevice,
         plates: form.plates,
+        personId: form.personId === null ? null : Number(form.personId),
         // PIN: null = none; omitted = keep the current one
         ...(!form.pinOn ? { pin: null } : form.pin ? { pin: form.pin } : {}),
       }
@@ -275,6 +298,14 @@ export function GuestsPage() {
                     <Text size="sm" fw={500}>
                       {p.name}
                     </Text>
+                    {p.personName && (
+                      <Group gap={4} wrap="nowrap">
+                        <IconUser size={12} color="var(--mantine-color-dimmed)" />
+                        <Text size="xs" c="dimmed">
+                          {t('guests.virtualCardOf', { name: p.personName })}
+                        </Text>
+                      </Group>
+                    )}
                     {p.note && (
                       <Text size="xs" c="dimmed">
                         {p.note}
@@ -390,6 +421,22 @@ export function GuestsPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.currentTarget.value })}
               data-autofocus
+            />
+            <Select
+              label={t('guests.person')}
+              description={t('guests.personHint')}
+              data={personOptions}
+              value={form.personId}
+              onChange={(v) => {
+                const p = people.data?.find((x) => String(x.id) === v)
+                setForm({
+                  ...form,
+                  personId: v,
+                  name: form.name.trim() === '' && p ? `${p.firstName} ${p.lastName}`.trim() : form.name,
+                })
+              }}
+              searchable
+              clearable
             />
             <Textarea
               label={t('guests.note')}

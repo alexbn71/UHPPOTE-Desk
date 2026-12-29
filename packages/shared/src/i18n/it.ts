@@ -284,6 +284,10 @@ export const it: Messages = {
     readerHint:
       'Passa la tessera su un lettore qualsiasi: le tessere non registrate lette negli ultimi 10 minuti compaiono qui.',
     readerNone: 'Nessuna tessera sconosciuta letta di recente.',
+    virtualCards: 'Pass (tessere virtuali)',
+    newVirtualCard: 'Nuovo pass',
+    virtualCardsHint:
+      'Un pass ospite che appartiene alla persona funziona come una tessera virtuale: le sue aperture compaiono come la persona e contano per presenze e persone dentro.',
     replaceTitle: 'Tessera smarrita {{n}}',
     replaceInfo:
       'La tessera verrà disattivata e rimossa dai controller; la nuova tessera riceverà gli stessi permessi.',
@@ -627,6 +631,30 @@ export const it: Messages = {
     verified: 'Impostazioni salvate, inviate e verificate nel controller',
   },
   doors: {
+    guestTitle: 'Pass ospiti',
+    guestHint: 'Da dove un pass ospite può aprire questa porta. Non valgono per tessere, app e lettori di targhe.',
+    guestLocalOnly: 'Solo dalla rete locale',
+    guestLocalOnlyHint: 'Il telefono deve essere collegato al Wi-Fi della sede (un indirizzo di rete privato)',
+    guestLocation: 'Solo vicino alla porta',
+    guestLocationHint:
+      "All'apertura il telefono invia la sua posizione (GPS); la pagina deve essere in HTTPS. Una posizione si può falsificare: tiene lontana l'apertura distratta da lontano, non è una serratura",
+    guestLat: 'Latitudine',
+    guestLon: 'Longitudine',
+    guestRadius: 'Raggio',
+    guestHere: 'Usa la mia posizione',
+    guestShowMap: 'Mostra sulla mappa',
+    guestNear: 'Pass: solo entro {{m}} m',
+    guestNoGeolocation: 'La posizione di questo dispositivo non è disponibile',
+    guestTagOnly: 'Solo dal tag alla porta',
+    guestTagOnlyHint:
+      'La porta non compare nella pagina del pass: si apre avvicinando il telefono con il pass al tag NFC o inquadrando il codice QR alla porta',
+    guestTagShow: 'Tag NFC / codice QR',
+    guestTagTitle: 'Codice QR della porta',
+    guestTagInfo:
+      'Scrivi questo indirizzo in un tag NFC (ad es. con NFC Tools) o stampa il codice QR e attaccalo alla porta. Chi ha un pass valido per la porta la apre da lì.',
+    guestTagPrint: 'Stampa codice QR',
+    guestTagNew: 'Nuovo indirizzo',
+    guestTagNewConfirm: 'I tag e i codici QR già alla porta smettono di funzionare e vanno riscritti o ristampati.',
     title: 'Porte',
     description: 'Nome, modalità di funzionamento, tempo di apertura e lettori validi per le presenze',
     colNumber: '#',
@@ -1311,6 +1339,10 @@ export const it: Messages = {
     later: 'Verrà allineato con la prossima sincronizzazione.',
   },
   guests: {
+    person: 'Persona (tessera virtuale)',
+    personHint:
+      'Il pass appartiene a questa persona: le sue aperture compaiono come la persona e contano per presenze e persone dentro',
+    virtualCardOf: 'Tessera virtuale di {{name}}',
     plates: 'Targhe dei veicoli',
     platesHint: 'Le telecamere targhe aprono le porte del pass a questi veicoli (Invio dopo ogni targa)',
     title: 'Ospiti',
@@ -1389,6 +1421,12 @@ export const it: Messages = {
     docs: 'Come funziona e come renderlo raggiungibile da internet: docs/GUESTS.md.',
   },
   guestApp: {
+    noLocation: 'Per aprire questa porta serve la posizione del telefono: consentila nel browser',
+    notLocal: 'Questa porta si apre solo con il telefono collegato al Wi-Fi della sede',
+    needsLocation: 'Si apre solo vicino alla porta: viene inviata la posizione del telefono',
+    tagNoPassTitle: 'Nessun pass per questa porta',
+    tagNoPassText:
+      "Apri una volta il link del tuo pass su questo telefono (nel browser, non dentro un'app di chat), poi avvicina di nuovo il telefono al tag o inquadra il codice.",
     hello: 'Ciao {{name}}',
     intro: 'Da questa pagina puoi aprire:',
     validity: 'Valido dal {{from}} al {{to}}',
@@ -1507,7 +1545,20 @@ export const it: Messages = {
       locked: 'Bloccato (PIN)',
       revoked: 'Revocato',
     },
+    openSource: {
+      operator: 'Operatore',
+      app: 'App',
+      token: 'Token API',
+      guest: 'Pass',
+      mqtt: 'MQTT',
+      rule: 'Regola',
+      plate: 'Targa',
+      telegram: 'Telegram',
+    },
     guestOutcome: {
+      notLocal: 'Non dalla rete locale',
+      tooFar: 'Troppo lontano dalla porta',
+      tagRequired: 'Non dal tag alla porta',
       ok: 'Aperta',
       error: 'Errore del controller',
       otherDevice: 'Altro telefono',
@@ -1717,6 +1768,7 @@ export const it: Messages = {
       direction: 'Direzione',
       card: 'Tessera',
       cardDescription: 'Descrizione tessera',
+      openedBy: 'Aperto da',
       person: 'Persona',
       outcome: 'Esito',
       reason: 'Motivo',
@@ -1847,6 +1899,10 @@ export const it: Messages = {
     invalidReaderKey: 'Chiave della telecamera targhe non valida',
     guestNotFound: 'Link non valido',
     guestOtherDevice: 'Questo link è già in uso su un altro telefono',
+    guestTagRequired: 'Questa porta si apre solo dal tag alla porta',
+    guestNotLocal: 'Questa porta si apre solo dal Wi-Fi della sede',
+    guestLocationRequired: 'Per aprire questa porta serve la posizione del telefono',
+    guestTooFar: 'Troppo lontano dalla porta ({{distance}} m)',
     guestPinRequired: 'Inserisci il PIN',
     guestWrongPin: 'PIN errato (tentativi rimasti: {{left}})',
     guestStatus: {

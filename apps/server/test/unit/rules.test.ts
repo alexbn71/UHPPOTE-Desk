@@ -16,6 +16,7 @@ const door = {
   mode: 3,
   delay: 5,
   hasCamera: false,
+  guestRules: { localOnly: false, tagOnly: false, location: null },
 }
 
 function ctx(timestamp: string, e: Partial<EventDto> = {}): RuleContext {
@@ -39,6 +40,7 @@ function ctx(timestamp: string, e: Partial<EventDto> = {}): RuleContext {
     hasPhoto: false,
     plate: null,
     plateReadId: null,
+    openedBy: null,
     ...e,
   }
   const ev: IntegrationEvent = { type: 'access.denied', controller, door, data: {}, event, state: null }

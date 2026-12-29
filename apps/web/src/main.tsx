@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { App } from './App'
 import { AuthProvider } from './lib/auth'
 import { UpdateNotice } from './components/UpdateNotice'
-import { GuestApp } from './pages/GuestApp'
+import { GuestApp, GuestTagApp } from './pages/GuestApp'
 
 const theme = createTheme({
   primaryColor: 'blue',
@@ -40,8 +40,9 @@ function LocalizedProviders({ children }: { children: ReactNode }) {
   )
 }
 
-/** A guest link (/g/<token>) opens its own page, without login. */
+/** A guest link (/g/<token>) and the tag at a door (/g/tag/<tag>) open their own pages, without login. */
 const guestToken = /^\/g\/([A-Za-z0-9_-]{16,64})\/?$/.exec(window.location.pathname)?.[1]
+const guestTag = /^\/g\/tag\/([A-Za-z0-9_-]{16,64})\/?$/.exec(window.location.pathname)?.[1]
 
 // service worker: installable app, push notifications (production build only)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -55,7 +56,9 @@ createRoot(document.getElementById('root')!).render(
         <LocalizedProviders>
           <Notifications position="top-right" />
           <UpdateNotice />
-          {guestToken ? (
+          {guestTag ? (
+            <GuestTagApp tag={guestTag} />
+          ) : guestToken ? (
             <GuestApp token={guestToken} />
           ) : (
             <AuthProvider>

@@ -30,7 +30,7 @@ import type {
   PushPreferencesDto,
   WebhookEvent,
 } from '@uhppote-desk/shared'
-import { LANGUAGES, WEBHOOK_EVENTS } from '@uhppote-desk/shared'
+import { eventCard, LANGUAGES, WEBHOOK_EVENTS } from '@uhppote-desk/shared'
 import { GrantedBadge } from '../components/common'
 import { Credits } from '../components/Credits'
 import { HoldButton } from '../components/HoldButton'
@@ -300,7 +300,7 @@ function EventsTab() {
           <Group justify="space-between" wrap="nowrap" align="flex-start">
             <Stack gap={0}>
               <Text size="sm" fw={500}>
-                {e.personName ?? (e.card ? t('notify.unknownCard', { card: e.card }) : codes.reason(e.reason))}
+                {e.personName ?? (eventCard(e) ? t('notify.unknownCard', { card: e.card }) : codes.reason(e.reason))}
               </Text>
               <Text size="xs" c="dimmed">
                 {e.doorName ?? e.controllerName} · {fmtDateTime(e.timestamp)}

@@ -6,6 +6,9 @@
 /** Reasons that indicate an alarm/anomaly to highlight in the monitor. */
 export const ALARM_REASONS = new Set([34, 37, 38, 39, 40, 41, 42, 43])
 
+/** Remote openings (by software, by USB): their card number means nothing. */
+export const REMOTE_OPEN_REASONS = new Set([44, 45])
+
 /**
  * Events recorded by the server, not by the controller: inputs A1-A3 of the expansion board opened or closed
  * (the controller sends no event for them). Stored with epoch SERVER_EVENT_EPOCH, numbered by the server.
@@ -93,7 +96,8 @@ export type GuestStatus = (typeof GUEST_STATUSES)[number]
 
 /**
  * Outcome of a door opening attempted with a guest link (labels under `codes.guestOutcome`):
- * ok, controller error, link used on another phone, wrong PIN, or the pass not usable now (its status).
+ * ok, controller error, link used on another phone, wrong PIN, the pass not usable now (its status), or the
+ * door's rules: not from the local network, too far from the door, not from the tag at the door.
  */
 export const GUEST_OUTCOMES = [
   'ok',
@@ -106,6 +110,9 @@ export const GUEST_OUTCOMES = [
   'used',
   'locked',
   'revoked',
+  'notLocal',
+  'tooFar',
+  'tagRequired',
 ] as const
 export type GuestOutcome = (typeof GUEST_OUTCOMES)[number]
 

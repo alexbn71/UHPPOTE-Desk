@@ -15,6 +15,7 @@ import { BackupService } from './services/backup.js'
 import { EventService } from './services/events.js'
 import { GuestService } from './services/guests.js'
 import { PlateService } from './services/plates.js'
+import { RemoteOpenService } from './services/remoteOpens.js'
 import { EventCameraService } from './services/eventCamera.js'
 import { HealthService } from './services/health.js'
 import { MqttService } from './services/mqtt.js'
@@ -117,7 +118,9 @@ export function createContext(config: AppConfig, logger: Logger, dbFile?: string
     { controllers, events, hub },
     { photoDir: path.join(config.dataDir, 'events'), photoDays: config.eventPhotoDays ?? 30, logger },
   )
-  eventService.enrich = (e) => eventCamera.linkPlate(e)
+  const remoteOpens = new RemoteOpenService(db, events)
+  gateway.remoteOpens = remoteOpens
+  eventService.enrich = (e) => remoteOpens.link(eventCamera.linkPlate(e))
   plates.onRecorded = (r) => eventCamera.plateRead(r)
   const ctx: Omit<AppContext, 'ruleEngine'> & { ruleEngine?: RuleEngine } = {
     config,

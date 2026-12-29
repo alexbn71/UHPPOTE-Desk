@@ -3,6 +3,14 @@
 The full history of UHPPOTE Desk is in the
 [project changelog](https://github.com/alexbn71/UHPPOTE-Desk/blob/main/CHANGELOG.md).
 
+## 1.7.0
+
+- Guest passes can belong to a person, as a virtual card: their openings count as that person's accesses (history,
+  persons inside, attendance, `access.granted`).
+- Remote openings say who opened them (pass, operator, app, API token, MQTT, rule, plate, Telegram).
+- Per door, guest passes can be limited to the local network, to a radius around the door, or to the NFC tag / QR
+  code at the door.
+
 ## 1.6.0
 
 - Card description: a short text for each card (e.g. the colour of a key fob or the vehicle a tag is on), shown in the

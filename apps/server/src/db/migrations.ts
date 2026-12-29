@@ -553,4 +553,39 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE cards ADD COLUMN description TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: 18,
+    name: 'passes of a person, who opened a door remotely, door rules for passes',
+    sql: /* sql */ `
+      -- a pass can belong to a person (a virtual card): its openings count as that person's accesses
+      ALTER TABLE guest_passes ADD COLUMN person_id INTEGER REFERENCES people(id) ON DELETE SET NULL;
+
+      -- remote openings sent by UHPPOTE Desk, waiting for the event the controller records for them
+      CREATE TABLE remote_opens (
+        id INTEGER PRIMARY KEY,
+        at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+        controller_id INTEGER NOT NULL REFERENCES controllers(id) ON DELETE CASCADE,
+        door INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        person_id INTEGER,
+        guest_pass_id INTEGER,
+        event_id INTEGER
+      );
+      CREATE INDEX remote_opens_door ON remote_opens(controller_id, door, at);
+
+      -- who a remote opening came from (operator, app, API token, pass, MQTT, rule, plate reader)
+      ALTER TABLE events ADD COLUMN opened_by_kind TEXT;
+      ALTER TABLE events ADD COLUMN opened_by TEXT;
+      ALTER TABLE events ADD COLUMN guest_pass_id INTEGER;
+
+      -- where a pass may open the door: local network only, near the door, only from the tag at the door
+      ALTER TABLE doors ADD COLUMN guest_local_only INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE doors ADD COLUMN guest_tag_only INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE doors ADD COLUMN guest_tag TEXT;
+      ALTER TABLE doors ADD COLUMN guest_lat REAL;
+      ALTER TABLE doors ADD COLUMN guest_lon REAL;
+      ALTER TABLE doors ADD COLUMN guest_radius INTEGER;
+    `,
+  },
 ]

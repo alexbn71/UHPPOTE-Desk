@@ -1,16 +1,21 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import QRCode from 'qrcode'
 import { z } from 'zod'
 import {
+  doorGuestRulesSchema,
   guestOpenSchema,
   guestPassInputSchema,
+  guestTagSchema,
   guestTokenParam,
   idParam,
+  type DoorGuestTagDto,
   type GuestLinkDto,
   type GuestPassDto,
 } from '@uhppote-desk/shared'
 import { HttpError, requireRole, type SessionUser } from '../auth/auth.js'
 import type { AppContext } from '../context.js'
 import { newGuestToken } from '../services/guests.js'
+import { isLocalRequest } from '../util/net.js'
 import { canOpenDoor } from './mobile.js'
 
 /** Cookie that identifies the guest's browser, to bind a link to the first phone that uses it. */
@@ -23,6 +28,7 @@ const GUEST_COOKIE_DAYS = 400
  */
 export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void {
   const operator = { preHandler: requireRole('operator') }
+  const admin = { preHandler: requireRole('admin') }
 
   /** Administrators see every pass; operators those whose doors they may all open. */
   const manageable = (user: SessionUser, p: Pick<GuestPassDto, 'doorIds'>) =>
@@ -42,10 +48,10 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
     }
   }
 
-  /** Address of the link: PUBLIC_URL, otherwise the page the operator is using. */
-  const linkOf = (req: FastifyRequest, token: string) => {
+  /** Address of the link (or of a door's tag): PUBLIC_URL, otherwise the page the operator is using. */
+  const linkOf = (req: FastifyRequest, token: string, prefix = '/g/') => {
     const origin = ctx.config.publicUrl ?? req.headers.origin ?? `${req.protocol}://${req.host}`
-    return `${origin.replace(/\/+$/, '')}/g/${token}`
+    return `${origin.replace(/\/+$/, '')}${prefix}${token}`
   }
 
   /** Audit details: never the PIN. */
@@ -56,9 +62,14 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.get('/guests', operator, async (req) => ctx.guests.list().filter((p) => manageable(req.user!, p)))
 
+  const assertPerson = (personId: number | null) => {
+    if (personId !== null && !ctx.people.get(personId)) throw new HttpError(404, 'personNotFound')
+  }
+
   app.post('/guests', operator, async (req): Promise<GuestLinkDto> => {
     const b = guestPassInputSchema.parse(req.body)
     assertDoors(req.user!, b.doorIds)
+    assertPerson(b.personId)
     const { pass, token } = await ctx.guests.create(b, req.user!.username)
     ctx.audit.log(req.user, 'create-guest', `guest:${pass.id}`, details(b))
     return { pass, token, link: linkOf(req, token) }
@@ -68,6 +79,7 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
     const p = existing(req)
     const b = guestPassInputSchema.parse(req.body)
     assertDoors(req.user!, b.doorIds)
+    assertPerson(b.personId)
     await ctx.guests.update(p.id, b)
     ctx.audit.log(req.user, 'update-guest', `guest:${p.id}`, details(b))
     return ctx.guests.get(p.id)
@@ -103,6 +115,49 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
 
   app.get('/guests/:id/opens', operator, async (req) => ctx.guests.opens(existing(req).id))
 
+  // --- where a pass may open a door (administrators) ---------------------------------------------------
+
+  const existingDoor = (req: FastifyRequest) => {
+    const { id } = idParam.parse(req.params)
+    const door = ctx.controllers.door(id)
+    if (!door) throw new HttpError(404, 'doorNotFound')
+    return door
+  }
+
+  const tagDto = async (req: FastifyRequest, tag: string): Promise<DoorGuestTagDto> => {
+    const link = linkOf(req, tag, '/g/tag/')
+    const qr = await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' })
+    return { tag, link, qr }
+  }
+
+  app.put('/doors/:id/guest-rules', admin, async (req) => {
+    const door = existingDoor(req)
+    const b = doorGuestRulesSchema.parse(req.body)
+    ctx.controllers.setDoorGuestRules(door.id, b, newGuestToken)
+    ctx.audit.log(req.user, 'update-door-guest-rules', `door:${door.id}`, { name: door.name, ...b })
+    return ctx.controllers.door(door.id)
+  })
+
+  /** The address to write in the door's tag (NFC or QR code); created at the first request. */
+  app.get('/doors/:id/guest-tag', admin, async (req): Promise<DoorGuestTagDto> => {
+    const door = existingDoor(req)
+    let tag = ctx.controllers.doorGuestTag(door.id)
+    if (!tag) {
+      tag = newGuestToken()
+      ctx.controllers.setDoorGuestTag(door.id, tag)
+    }
+    return tagDto(req, tag)
+  })
+
+  /** A new tag address: the old tags stop working (they have to be written again). */
+  app.post('/doors/:id/guest-tag', admin, async (req): Promise<DoorGuestTagDto> => {
+    const door = existingDoor(req)
+    const tag = newGuestToken()
+    ctx.controllers.setDoorGuestTag(door.id, tag)
+    ctx.audit.log(req.user, 'door-guest-tag-new', `door:${door.id}`, { name: door.name })
+    return tagDto(req, tag)
+  })
+
   // --- the guest side: no login -----------------------------------------------------------------------
 
   /** The secret of this browser, created on its first visit. */
@@ -124,24 +179,32 @@ export function registerGuestRoutes(app: FastifyInstance, ctx: AppContext): void
   const guestHeaders = (reply: FastifyReply) =>
     reply.header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer')
 
+  /** From the local network: the peer and every proxy on the way (not `req.ip`, which trusts the headers). */
+  const local = (req: FastifyRequest) => isLocalRequest(req.socket.remoteAddress, req.headers)
+
   app.get('/guest/:token', async (req, reply) => {
     guestHeaders(reply)
     const { token } = guestTokenParam.parse(req.params)
-    return ctx.guests.view(token, deviceSecret(req, reply), req.ip)
+    const { tag } = z.object({ tag: guestTagSchema.optional() }).parse(req.query)
+    return ctx.guests.view(token, deviceSecret(req, reply), req.ip, { local: local(req), tag })
   })
 
   app.post('/guest/:token/doors/:doorId/open', async (req, reply) => {
     guestHeaders(reply)
     const { token, doorId } = guestTokenParam.extend({ doorId: z.coerce.number().int().positive() }).parse(req.params)
-    const { pin } = guestOpenSchema.parse(req.body ?? {})
-    const { pass, door } = await ctx.guests.authorize(token, doorId, deviceSecret(req, reply), pin, req.ip)
+    const { pin, tag, location } = guestOpenSchema.parse(req.body ?? {})
+    const { pass, door } = await ctx.guests.authorize(token, doorId, deviceSecret(req, reply), pin, req.ip, {
+      local: local(req),
+      tag,
+      location,
+    })
     try {
-      await ctx.gateway.run(
+      await ctx.gateway.openDoor(
         { id: null, username: `guest:${pass.name}` },
-        door.controllerId,
+        { kind: 'guest', name: pass.name, personId: pass.personId, guestPassId: pass.id },
+        door,
         'guest-open-door',
-        { door: door.door, name: door.name, guest: pass.id },
-        (client, t) => client.openDoor(t, door.door),
+        { guest: pass.id },
       )
     } catch (err) {
       ctx.guests.record(pass, door, 'error', req.ip)

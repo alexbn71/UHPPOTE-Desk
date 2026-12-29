@@ -5,6 +5,30 @@ also published as a Docker image `ghcr.io/alexbn71/uhppote-desk:<version>` (see 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-29
+
+### Added
+- **Passes of a person (virtual cards).** A guest pass can belong to a person of the registry (*Person (virtual
+  card)* in the pass, or *New pass* on the *Cards* tab of the person, which lists the person's passes). Its openings
+  are that person's accesses, as if they had swiped their card: they show the person in the event history and on the
+  monitor, count for persons inside and attendance, and reach webhooks, MQTT `last_access`, notifications and rules
+  as `access.granted` with the person. Reported in #8.
+- **Who opened.** Every remote opening sent by UHPPOTE Desk is noted before it is sent and linked to the event the
+  controller records, which says only "remote opening" with a card number that means nothing. The event history,
+  the monitor, the CSV export (new column *Opened by*), the webhooks (`openedBy`) and MQTT (`opened_by`) now say who
+  asked for it: a pass, an operator, a phone with the app, an API token (e.g. Home Assistant), MQTT, a rule, a plate
+  reader or the Telegram button. The meaningless card number of remote openings is no longer shown or sent.
+- **Where a pass may open a door.** In the editor of a door, three rules for guest passes: *only from the local
+  network* (the phone and every proxy on the way must have a private address; the forwarding headers cannot fake
+  it), *only near the door* (the phone sends its position; radius 20–5000 m, with *Use my position*), and *only from
+  the tag at the door* (the door is not listed in the pass page and opens from an NFC tag or a QR code at the door,
+  whose address and printable QR code are in the door editor). Refused attempts are recorded and published as
+  `guest.refused` with outcome `notLocal`, `tooFar` or `tagRequired`. See [docs/GUESTS.md](docs/GUESTS.md).
+
+Tested with the automated tests (new: virtual card, who opened, the three door rules, local network detection,
+distance) and in the browser with the simulated controller, including a phone near and far from the door, behind a
+proxy, and the tag page. Not tested on real phones with real NFC tags and GPS.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

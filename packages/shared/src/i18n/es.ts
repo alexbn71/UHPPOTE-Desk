@@ -285,6 +285,10 @@ export const es: Messages = {
     readerHint:
       'Pase la tarjeta por cualquier lector: las tarjetas no registradas leídas en los últimos 10 minutos aparecen aquí.',
     readerNone: 'No se ha leído recientemente ninguna tarjeta desconocida.',
+    virtualCards: 'Pases (tarjetas virtuales)',
+    newVirtualCard: 'Nuevo pase',
+    virtualCardsHint:
+      'Un pase de invitado que pertenece a la persona funciona como una tarjeta virtual: sus aperturas aparecen como la persona y cuentan para la asistencia y las personas dentro.',
     replaceTitle: 'Tarjeta perdida {{n}}',
     replaceInfo:
       'La tarjeta se desactivará y se quitará de los controladores; la nueva tarjeta recibirá los mismos permisos.',
@@ -632,6 +636,32 @@ export const es: Messages = {
     verified: 'Ajustes guardados, enviados y verificados en el controlador',
   },
   doors: {
+    guestTitle: 'Pases de invitados',
+    guestHint:
+      'Desde dónde un pase de invitado puede abrir esta puerta. No se aplican a tarjetas, la app y lectores de matrículas.',
+    guestLocalOnly: 'Solo desde la red local',
+    guestLocalOnlyHint: 'El teléfono debe estar conectado al Wi-Fi del sitio (una dirección de red privada)',
+    guestLocation: 'Solo cerca de la puerta',
+    guestLocationHint:
+      'Al abrir, el teléfono envía su posición (GPS); la página necesita HTTPS. Una posición se puede falsear: evita la apertura casual desde lejos, no es una cerradura',
+    guestLat: 'Latitud',
+    guestLon: 'Longitud',
+    guestRadius: 'Radio',
+    guestHere: 'Usar mi posición',
+    guestShowMap: 'Ver en el mapa',
+    guestNear: 'Pases: solo a menos de {{m}} m',
+    guestNoGeolocation: 'La posición de este dispositivo no está disponible',
+    guestTagOnly: 'Solo desde la etiqueta de la puerta',
+    guestTagOnlyHint:
+      'La puerta no aparece en la página del pase: se abre acercando el teléfono con el pase a la etiqueta NFC o escaneando el código QR de la puerta',
+    guestTagShow: 'Etiqueta NFC / código QR',
+    guestTagTitle: 'Código QR de la puerta',
+    guestTagInfo:
+      'Escribe esta dirección en una etiqueta NFC (p. ej. con NFC Tools) o imprime el código QR y pégalo en la puerta. Quien tenga un pase válido para la puerta la abre desde allí.',
+    guestTagPrint: 'Imprimir código QR',
+    guestTagNew: 'Nueva dirección',
+    guestTagNewConfirm:
+      'Las etiquetas y códigos QR que ya están en la puerta dejan de funcionar y hay que escribirlos o imprimirlos de nuevo.',
     title: 'Puertas',
     description: 'Nombre, modo de funcionamiento, tiempo de apertura y lectores usados para la asistencia',
     colNumber: '#',
@@ -1319,6 +1349,10 @@ export const es: Messages = {
     later: 'Se alineará en la próxima sincronización.',
   },
   guests: {
+    person: 'Persona (tarjeta virtual)',
+    personHint:
+      'El pase pertenece a esta persona: sus aperturas aparecen como la persona y cuentan para la asistencia y las personas dentro',
+    virtualCardOf: 'Tarjeta virtual de {{name}}',
     plates: 'Matrículas de los vehículos',
     platesHint: 'Las cámaras de matrículas abren las puertas del pase a estos vehículos (Intro tras cada matrícula)',
     title: 'Invitados',
@@ -1397,6 +1431,12 @@ export const es: Messages = {
     docs: 'Cómo funciona y cómo hacerlo accesible desde internet: docs/GUESTS.md.',
   },
   guestApp: {
+    noLocation: 'Para abrir esta puerta se necesita la posición del teléfono: permítela en el navegador',
+    notLocal: 'Esta puerta solo se abre con el teléfono conectado al Wi-Fi del sitio',
+    needsLocation: 'Solo se abre cerca de la puerta: se envía la posición del teléfono',
+    tagNoPassTitle: 'Ningún pase para esta puerta',
+    tagNoPassText:
+      'Abre una vez el enlace de tu pase en este teléfono (en el navegador, no dentro de una app de chat) y vuelve a acercarlo a la etiqueta o a escanear el código.',
     hello: 'Hola {{name}}',
     intro: 'Desde esta página puedes abrir:',
     validity: 'Válido del {{from}} al {{to}}',
@@ -1514,7 +1554,20 @@ export const es: Messages = {
       locked: 'Bloqueado (PIN)',
       revoked: 'Revocado',
     },
+    openSource: {
+      operator: 'Operador',
+      app: 'App',
+      token: 'Token de API',
+      guest: 'Pase',
+      mqtt: 'MQTT',
+      rule: 'Regla',
+      plate: 'Matrícula',
+      telegram: 'Telegram',
+    },
     guestOutcome: {
+      notLocal: 'No desde la red local',
+      tooFar: 'Demasiado lejos de la puerta',
+      tagRequired: 'No desde la etiqueta de la puerta',
       ok: 'Abierta',
       error: 'Error del controlador',
       otherDevice: 'Otro teléfono',
@@ -1724,6 +1777,7 @@ export const es: Messages = {
       direction: 'Dirección',
       card: 'Tarjeta',
       cardDescription: 'Descripción de la tarjeta',
+      openedBy: 'Abierto por',
       person: 'Persona',
       outcome: 'Resultado',
       reason: 'Motivo',
@@ -1854,6 +1908,10 @@ export const es: Messages = {
     invalidReaderKey: 'Clave de la cámara de matrículas no válida',
     guestNotFound: 'Enlace no válido',
     guestOtherDevice: 'Este enlace ya se usa en otro teléfono',
+    guestTagRequired: 'Esta puerta solo se abre desde la etiqueta de la puerta',
+    guestNotLocal: 'Esta puerta solo se abre desde el Wi-Fi del sitio',
+    guestLocationRequired: 'Para abrir esta puerta se necesita la posición del teléfono',
+    guestTooFar: 'Demasiado lejos de la puerta ({{distance}} m)',
     guestPinRequired: 'Introduce el PIN',
     guestWrongPin: 'PIN incorrecto (intentos restantes: {{left}})',
     guestStatus: {

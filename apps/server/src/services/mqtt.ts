@@ -2,6 +2,8 @@ import mqtt, { type MqttClient } from 'mqtt'
 import type { Logger } from '@uhppote-desk/protocol'
 import {
   ALARM_REASONS,
+  eventCard,
+  isPersonAccess,
   translator,
   type ControllerLiveState,
   type EventDto,
@@ -285,13 +287,7 @@ export class MqttService {
       return
     }
     try {
-      await this.gateway.run(
-        null,
-        c.id,
-        'open-door',
-        { door: door.door, name: door.name, source: 'mqtt' },
-        (client, t) => client.openDoor(t, door.door),
-      )
+      await this.gateway.openDoor(null, { kind: 'mqtt', name: 'MQTT' }, door, 'open-door', { source: 'mqtt' })
       log?.info?.(`MQTT: door "${door.name}" opened`)
     } catch (err) {
       log?.warn?.(`MQTT: opening door "${door.name}" failed: ${(err as Error).message}`)
@@ -378,15 +374,16 @@ export class MqttService {
     const details = {
       person: e.personName,
       personId: e.personId,
-      card: e.card || null,
+      card: eventCard(e) || null,
       granted: e.granted,
       direction: e.direction === 1 ? 'in' : e.direction === 2 ? 'out' : null,
       reason: this.t.reason(e.reason),
       reasonCode: e.reason,
       timestamp: e.timestamp,
+      opened_by: e.openedBy,
     }
     this.publish(`${base}/door/${e.door}/event`, { event_type: type, ...details })
-    if (e.type === 1) this.publish(`${base}/door/${e.door}/last_access`, details, true)
+    if (isPersonAccess(e)) this.publish(`${base}/door/${e.door}/last_access`, details, true)
   }
 
   // --- Home Assistant discovery ---------------------------------------------
@@ -589,7 +586,7 @@ export class MqttService {
 function haEventType(e: EventDto): (typeof HA_EVENT_TYPES)[number] | null {
   // same rule as webhooks and notifications: alarms by reason, power-on/reset not forwarded
   if (ALARM_REASONS.has(e.reason)) return 'alarm'
-  if (e.type === 1) return e.granted ? 'granted' : 'denied'
+  if (isPersonAccess(e)) return e.granted ? 'granted' : 'denied'
   if (e.type === 2) return 'door'
   return null
 }
